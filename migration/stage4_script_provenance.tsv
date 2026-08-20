@@ -1,0 +1,15 @@
+path	city	purpose	classification
+optimization/SEL-university-autonomous/scripts/stage1_build_campus_candidates_v2.py	SEL	Physical campus inventory	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/stage3_build_campus_master.py	SEL	Campus master and exclusions	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/stage5c_collect_official_enrollment.py	SEL	Official enrollment collection	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/stage7_calculate_university_demand.py	SEL	0.80 conversion/integerization	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/stage8_link_buildings_and_prepare_od.py	SEL	Destination/building O-D linkage	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/stage8_redistribute_university_origins.py	SEL	Origin redistribution	PORT_BEHAVIOR
+optimization/SEL-university-autonomous/scripts/run_osrm_policy_residual_batch.py	SEL	OSRM batch	KEEP_REFERENCE
+optimization/SEL-university-autonomous/scripts/build_university_policy_residual_candidate.py	SEL	University additive candidate	PORT_BEHAVIOR
+optimization/SEL-university-additive-01/scripts/stage1_build_campus_candidates_v2.before-id-fix.py	SEL	Superseded campus snapshot	DEPRECATED
+optimization/TAE-university-u1u2-01/scripts/build_u2_reconciliation.py	TAE	Physical campus reconciliation/proxies	PORT_BEHAVIOR
+optimization/TAE-university-u1u2-01/scripts/build_u3_commute_demand.py	TAE	0.80 conversion	PORT_BEHAVIOR
+optimization/TAE-university-u1u2-01/scripts/build_u4_u5.py	TAE	Building/O-D/origins	PORT_BEHAVIOR
+optimization/TAE-university-u1u2-01/scripts/route_u6_external.py	TAE	OSRM batch	KEEP_REFERENCE
+optimization/TAE-university-u1u2-01/scripts/build_u7_candidate.py	TAE	Additive candidate	PORT_BEHAVIOR
