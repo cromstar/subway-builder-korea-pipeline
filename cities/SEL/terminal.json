@@ -1,0 +1,19 @@
+{
+  "schema_version": "stage03-terminal-profile/v1",
+  "city_code": "SEL",
+  "implemented_types": ["airport"],
+  "airports": [{
+    "airport_id": "SEL_AIRPORTS",
+    "hub_type": "airport",
+    "terminals": [
+      {"id": "AIR_GMP_DOM", "coordinate": [126.8018, 37.558]},
+      {"id": "AIR_GMP_INTL", "coordinate": [126.8006, 37.5656]},
+      {"id": "AIR_ICN_T1", "coordinate": [126.4505, 37.4602]},
+      {"id": "AIR_ICN_T2", "coordinate": [126.4349, 37.4691]}
+    ],
+    "source": {"provenance_status": "FROZEN_SEMANTIC_SIGNATURE", "source_metadata": "NOT_PROMOTED"},
+    "conversion_policy": "FROZEN_LEGACY_REFERENCE_ONLY",
+    "origin_policy": "FROZEN_LEGACY_REFERENCE_ONLY",
+    "routing_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY"
+  }]
+}

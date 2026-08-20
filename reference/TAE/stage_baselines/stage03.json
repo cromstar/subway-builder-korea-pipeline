@@ -1,1 +1,12 @@
-{"stage":3,"metrics":[{"metric":"terminal_metrics","mode":"INFORMATIONAL","expected":"No verified compact provenance promoted in this freeze"}]}
+{
+  "stage": 3, "city": "TAE", "implemented_type": "airport", "canonical_release": "TAE-v0.2.1",
+  "metrics": [
+    {"metric":"airport_destination_ids","expected":["AIR_Dae Airport_TDOM","AIR_Dae Airport_TINT"],"mode":"EXACT"},
+    {"metric":"airport_population_id_count","expected":173,"mode":"EXACT"},
+    {"metric":"canonical_airport_total","expected":3408,"mode":"EXACT"},
+    {"metric":"canonical_airport_semantic_sha256","expected":"36a93781265c138ddd268fc58bf903500f8c8221db3861abe2218726dc9240c8","mode":"EXACT"},
+    {"metric":"incorporation","expected":"PARTIALLY_INCLUDED","mode":"SEMANTIC"},
+    {"metric":"evidence_strength","expected":"MODERATE","mode":"SEMANTIC"},
+    {"metric":"source_metadata","expected":"KAC_WEB_2025 release-candidate audit","mode":"INFORMATIONAL"}
+  ]
+}

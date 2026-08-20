@@ -1,0 +1,14 @@
+{
+  "schema_version": "stage03-terminal-profile/v1",
+  "city_code": "TEMPLATE",
+  "implemented_types": ["airport"],
+  "airports": [{
+    "airport_id": "REPLACE_WITH_APPROVED_AIRPORT",
+    "hub_type": "airport",
+    "terminals": [{"id": "REPLACE_WITH_APPROVED_TERMINAL", "coordinate": [0, 0]}],
+    "source": {"provenance_status": "REQUIRED_AT_RUNTIME"},
+    "conversion_policy": "REQUIRE_APPROVED_POLICY",
+    "origin_policy": "REQUIRE_APPROVED_POLICY",
+    "routing_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY"
+  }]
+}

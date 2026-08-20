@@ -1,1 +1,15 @@
-{"stage":3,"metrics":[{"metric":"destination_count","mode":"SEMANTIC","expected":4},{"metric":"methodology_total","mode":"EXACT","expected":94039},{"metric":"canonical_total_same_popids","mode":"EXACT","expected":92621},{"metric":"incorporation","mode":"SEMANTIC","expected":"PARTIALLY_INCLUDED"}]}
+{
+  "stage": 3, "city": "SEL", "implemented_type": "airport", "canonical_release": "SEL-v0.5.8",
+  "metrics": [
+    {"metric":"airport_destination_ids","expected":["AIR_GMP_DOM","AIR_GMP_INTL","AIR_ICN_T1","AIR_ICN_T2"],"mode":"EXACT"},
+    {"metric":"airport_population_id_count","expected":472,"mode":"EXACT"},
+    {"metric":"methodology_additive_total","expected":94039,"mode":"INFORMATIONAL"},
+    {"metric":"canonical_same_popids_total","expected":92621,"mode":"INFORMATIONAL"},
+    {"metric":"population_sizes_exact","expected":116,"mode":"EXACT"},
+    {"metric":"population_sizes_changed","expected":356,"mode":"INFORMATIONAL"},
+    {"metric":"job_residence_pairs_preserved","expected":472,"mode":"EXACT"},
+    {"metric":"route_distance_time_preserved","expected":472,"mode":"EXACT"},
+    {"metric":"incorporation","expected":"PARTIALLY_INCLUDED","mode":"SEMANTIC"},
+    {"metric":"evidence_strength","expected":"STRONG","mode":"SEMANTIC"}
+  ]
+}

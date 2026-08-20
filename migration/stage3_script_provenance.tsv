@@ -1,0 +1,12 @@
+path	city	purpose	evidence_of_final_use	classification
+scripts/special_demand/audit_airport_additive_inputs.py	SEL	Audit airport inputs/capacity	Selected airport final audit chain	PORT_BEHAVIOR
+scripts/special_demand/build_airport_additive_candidate.py	SEL	Merge airport candidate	Candidate delta exact 472 / 94039	PORT_BEHAVIOR
+scripts/special_demand/build_airport_additive_layer.py	SEL	Build airport layer/origin allocation	Selected final layer provenance	PORT_BEHAVIOR
+scripts/special_demand/finalize_airport_international_capacity.py	SEL	Finalize capacity inputs	Methodology freeze support	PORT_BEHAVIOR
+scripts/special_demand/freeze_airport_capacity_202606.py	SEL	Freeze airport capacity source	Methodology freeze support	KEEP_REFERENCE
+scripts/special_demand/freeze_airport_od_methodology.py	SEL	Freeze O/D conversion policy	Methodology freeze support	PORT_BEHAVIOR
+scripts/special_demand/route_airport_additive_layer.py	SEL	Route additive airport O/D	Historical routed layer signature	PORT_BEHAVIOR
+release_candidates/TAE-0.1.9/scripts/build_airport_r2.py	TAE	Airport O/D and additive candidate	R2 validation records 173 / 3408	PORT_BEHAVIOR
+release_candidates/TAE-0.1.9/scripts/build_airport_r3.py	TAE	Rename final airport destination IDs	R3 candidate validation	PORT_BEHAVIOR
+release_candidates/TAE-0.1.9/scripts/assemble_airport_r2_final.py	TAE	Candidate assembly/routing	Release-candidate audit	KEEP_REFERENCE
+release_candidates/TAE-0.1.9/scripts/simulate_airport_redesign.py	TAE	Experimental redesign	Not selected as final evidence	DEPRECATED

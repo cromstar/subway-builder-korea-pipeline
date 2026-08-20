@@ -1,0 +1,17 @@
+{
+  "schema_version": "stage03-terminal-profile/v1",
+  "city_code": "TAE",
+  "implemented_types": ["airport"],
+  "airports": [{
+    "airport_id": "TAE_AIRPORT",
+    "hub_type": "airport",
+    "terminals": [
+      {"id": "AIR_Dae Airport_TDOM", "coordinate": [128.6371051, 35.899912]},
+      {"id": "AIR_Dae Airport_TINT", "coordinate": [128.63765, 35.89945]}
+    ],
+    "source": {"source_id": "KAC_WEB_2025", "source_period": "2025", "provenance_status": "RELEASE_CANDIDATE_AUDIT"},
+    "conversion_policy": "FROZEN_LEGACY_REFERENCE_ONLY",
+    "origin_policy": "FROZEN_LEGACY_REFERENCE_ONLY",
+    "routing_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY"
+  }]
+}
