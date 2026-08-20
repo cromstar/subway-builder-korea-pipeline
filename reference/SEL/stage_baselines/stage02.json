@@ -1,1 +1,18 @@
-{"stage":2,"metrics":[{"metric":"commute_metrics","mode":"INFORMATIONAL","expected":"TBD: final/stable manifest extraction pending"}]}
+{
+  "stage": 2,
+  "city": "SEL",
+  "canonical_release": "SEL-v0.5.8",
+  "methodology_reference": "final representative O/D summaries",
+  "metrics": [
+    {"metric": "resident_total", "expected": 9854918, "mode": "EXACT"},
+    {"metric": "job_total", "expected": 9854918, "mode": "EXACT"},
+    {"metric": "base_point_budget", "expected": 15000, "mode": "SEMANTIC"},
+    {"metric": "admin_zone_count", "expected": 467, "mode": "EXACT"},
+    {"metric": "ipf_supported_pairs", "expected": 165982, "mode": "EXACT"},
+    {"metric": "integer_positive_admin_pairs", "expected": 150613, "mode": "EXACT"},
+    {"metric": "node_od_pairs", "expected": 281488, "mode": "EXACT"},
+    {"metric": "same_zone_support_preserved", "expected": true, "mode": "SEMANTIC"},
+    {"metric": "routing_full_rerun", "expected": "NOT_RUN", "mode": "EXACT"},
+    {"metric": "canonical_final_payload_total", "expected": 10452230, "mode": "INFORMATIONAL", "note": "Includes later-stage additions; not a Stage 2 base total."}
+  ]
+}

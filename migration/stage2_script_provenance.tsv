@@ -1,0 +1,15 @@
+path	city	component	purpose	evidence_of_final_use	recommended_action
+scripts/generate_sel_sgis_demand_v2.py	SEL	2A,2B,2C	SGIS marginal, building, and node candidate generation	Superseded variants exist; portable external-data adapter now represents generic behavior	PORT_BEHAVIOR
+scripts/normalize_sel_game_marginals.py	SEL	2A	Normalize game resident/job marginals	Final representative O/D total agrees	PORT_BEHAVIOR
+scripts/resolve_and_freeze_admin_assignments.py	SEL	2D	Freeze administrative assignments	Final representative summaries use frozen assignments	PORT_BEHAVIOR
+scripts/build_admin_crosswalk_and_join_nodes.py	SEL	2D	Build crosswalk and join nodes	Final representative summaries use 467 zones	PORT_BEHAVIOR
+scripts/process_representative_commute_days.py	SEL	2E	Prepare representative commute seed	Frozen representative seed summary	KEEP_REFERENCE
+scripts/balance_representative_admin_seed_ipf.py	SEL	2F	IPF/RAS balancing	Final IPF summary PASS	PORT_BEHAVIOR
+scripts/integerize_representative_admin_od.py	SEL	2G	Exact-marginal integerization	Final integerization summary PASS	PORT_BEHAVIOR
+scripts/disaggregate_integerized_admin_od_to_nodes.py	SEL	2H	Administrative to node O/D allocation	Final node-disaggregation summary PASS; portable node-weight adapter now supplied	PORT_BEHAVIOR
+scripts/prepare_sel_osrm.py	SEL	2I	Prepare local OSRM runtime	Environment-specific runtime only	KEEP_REFERENCE
+scripts/route_sel_node_od_osrm.py	SEL	2I	Route node O/D pairs	Legacy local endpoint and cache implementation	PORT_BEHAVIOR
+scripts/build_sel_final_demand_data.py	SEL	2J	Assemble final payload	Final payload includes later-stage additions	KEEP_REFERENCE
+scripts/build_sel_final_demand_data_representative_od.py	SEL	2J	Assemble representative commute payload	Portable commute-only assembly now ported; heavy legacy geospatial adapter retained as reference	KEEP_REFERENCE
+cities/DAEGU/locks/DAEGU-G3-policy-lock-20260812T232344+0900.json	TAE	2A-2H	Approved TAE marginals/O-D/node policy	Approved G3 policy lock; canonical city later renamed TAE	PORT_BEHAVIOR
+cities/DAEGU/approvals/DAEGU-G3-NORMALIZATION-20260813T201507+0900.json	TAE	2A	TAE normalization approval receipt	Historical approval; source artifact remains external	KEEP_REFERENCE

@@ -1,1 +1,18 @@
-{"stage":2,"metrics":[{"metric":"commute_metrics","mode":"INFORMATIONAL","expected":"TBD: final/stable manifest extraction pending"}]}
+{
+  "stage": 2,
+  "city": "TAE",
+  "canonical_release": "TAE-v0.2.1",
+  "methodology_reference": "approved G3 policy lock",
+  "metrics": [
+    {"metric": "normalized_resident_total", "expected": 1095792, "mode": "EXACT"},
+    {"metric": "normalized_job_total", "expected": 1095792, "mode": "EXACT"},
+    {"metric": "base_point_budget", "expected": 5000, "mode": "SEMANTIC"},
+    {"metric": "od_scope", "expected": "INTERNAL_INTERNAL_ONLY", "mode": "EXACT"},
+    {"metric": "external_gateway_policy", "expected": "NOT_USED", "mode": "EXACT"},
+    {"metric": "external_flow_redistribution", "expected": false, "mode": "EXACT"},
+    {"metric": "internal_internal_seed_flow", "expected": 1381030.634886, "mode": "INFORMATIONAL"},
+    {"metric": "routing_full_rerun", "expected": "NOT_RUN", "mode": "EXACT"},
+    {"metric": "canonical_final_payload_total", "expected": 1220610, "mode": "INFORMATIONAL", "note": "Includes later-stage additions; not a Stage 2 base total."},
+    {"metric": "population_group_max_observed_final", "expected": 220, "mode": "INFORMATIONAL", "note": "Observed final payload value, not a Stage 2 policy cap."}
+  ]
+}

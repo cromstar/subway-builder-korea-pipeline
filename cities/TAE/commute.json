@@ -1,0 +1,9 @@
+{
+  "schema_version": "stage02-commute-profile/v1",
+  "city_code": "TAE",
+  "marginals": {"resident_total": 1095792, "job_total": 1095792, "source_status": "APPROVED_G3_POLICY_LOCK"},
+  "nodes": {"base_point_budget": 5000, "optimization": "sqrt_demand"},
+  "od": {"external_flow_policy": "EXCLUDE_EXTERNAL_FLOWS", "scope": "INTERNAL_INTERNAL_ONLY", "seed_role": "STRUCTURAL_SEED", "balancing": "IPF_RAS", "zero_marginal_policy": {"140": "JOB_ONLY_ZERO_ORIGIN", "141": "JOB_ONLY_ZERO_ORIGIN", "238": "INACTIVE_ZERO_MARGINAL_EXCLUDE_FROM_ACTIVE_IPF_MATRIX"}},
+  "routing": {"execution_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY", "profile_reference": "environment-provided"},
+  "sources": {"external_source_schema": "schemas/stage02_external_source.schema.json", "availability": "RUNTIME_REQUIRED"}
+}
