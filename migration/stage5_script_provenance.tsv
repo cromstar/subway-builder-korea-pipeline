@@ -1,0 +1,8 @@
+path	city	purpose	classification
+optimization/SEL-hospital-demand/scripts/build_large_hospital_inventory_v2.py	SEL	Approved hospital inventory	PORT_BEHAVIOR
+optimization/SEL-hospital-demand/scripts/prepare_hospital_demand_build.py	SEL	Policy/activity preparation	PORT_BEHAVIOR
+optimization/SEL-hospital-demand/scripts/calculate_hospital_demand_scenarios.py	SEL	Conversion policy scenarios	KEEP_REFERENCE
+optimization/SEL-hospital-demand/scripts/run_hospital_osrm.py	SEL	OSRM routing	KEEP_REFERENCE
+optimization/SEL-hospital-demand/scripts/finalize_hospital_demand_build.py	SEL	Append-only candidate	PORT_BEHAVIOR
+optimization/SEL-hospital-demand/scripts/verify_and_report_hospital_build.py	SEL	Final validation	PORT_BEHAVIOR
+standardization/city-map-pipeline/release_candidates/TAE-0.1.8/audit/_build_and_route_hospital_od.py	TAE	Activity-specific hospital O-D/routing	PORT_BEHAVIOR
