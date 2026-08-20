@@ -1,1 +1,1 @@
-{"stage":1,"metrics":[{"metric":"visual_contract","mode":"INFORMATIONAL","expected":"TBD: final visual validation not promoted in freeze"}]}
+{"stage":1,"canonical_pmtiles_sha256":"6a2b7ba7d9ab5137e8ef63132b097c4eecc8a176ae1e2b987cebbaa754bc922c","canonical_foundations_pmtiles_sha256":"9c62d6d7826bbf4ba5306728d554f10958a98325bdfeec5928a9e8cc6484ee3e","maxzoom":15,"required_layers":["buildings","water","landuse","city_labels","suburb_labels","neighborhood_labels"],"park_semantics":"landuse.kind=park","mode":"EXACT"}

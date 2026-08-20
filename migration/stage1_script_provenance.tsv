@@ -1,0 +1,6 @@
+path	city	purpose	final_evidence	generic_behavior	city_specific_assumptions	recommended_action
+optimization/SEL-admin-bilingual-labels/scripts/audit_bilingual_pmtiles.py	SEL	PMTiles label audit	SEL-v0.5.8 final package PASS	metadata/label semantic validation	SEL label workflow	PORT_BEHAVIOR
+standardization/city-map-pipeline/scripts/build_tae_0_1_5_station_exclusion.py	TAE	station building exclusion	TAE-0.1.5 report PASS	stable-ID exclusion and nonbuilding preservation	106 resolved IDs supplied externally	PORT_BEHAVIOR
+standardization/city-map-pipeline/scripts/build_tae_0_1_7_ocean_foundations.py	TAE	ocean foundation integration	pre-canonical validated candidate	layer preservation checks	TAE runtime/depth packaging	KEEP_REFERENCE
+standardization/city-map-pipeline/scripts/build_tae_rc5_parks.py	TAE	park semantic integration	pre-canonical validated candidate	landuse kind=park	TAE candidate paths	PORT_BEHAVIOR
+optimization/SEL-admin-bilingual-labels/work/final_local_package_SEL-v0.5.8/build_final_local_v058.py	SEL	final package assembly	SEL-v0.5.8 canonical SHA PASS	package assembly	legacy local paths and release packaging	KEEP_REFERENCE
