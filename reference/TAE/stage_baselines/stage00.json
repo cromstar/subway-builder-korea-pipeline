@@ -1,1 +1,1 @@
-{"stage":0,"metrics":[{"metric":"canonical_version","mode":"EXACT","expected":"0.2.1"},{"metric":"config_metrics","mode":"INFORMATIONAL","expected":"TBD: promote only from final/stable evidence"}]}
+{"city":"TAE","stage":0,"stage_name":"config_bbox","canonical_reference":"TAE-v0.2.1","baseline_purpose":"Stage 0 configuration and BBOX regression contract","metrics":[{"metric":"canonical_version","mode":"EXACT","expected":"0.2.1"},{"metric":"config_metrics","mode":"INFORMATIONAL","expected":"TBD: promote only from final/stable evidence"}]}

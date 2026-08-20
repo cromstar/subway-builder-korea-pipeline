@@ -2,6 +2,8 @@
   "stage": 2,
   "city": "SEL",
   "canonical_release": "SEL-v0.5.8",
+  "stage_name": "commute_demand",
+  "baseline_purpose": "Stage 2 commute-demand semantic regression contract",
   "methodology_reference": "final representative O/D summaries",
   "metrics": [
     {"metric": "resident_total", "expected": 9854918, "mode": "EXACT"},

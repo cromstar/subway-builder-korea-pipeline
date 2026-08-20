@@ -1,5 +1,5 @@
 {
-  "stage": 3, "city": "SEL", "implemented_type": "airport", "canonical_release": "SEL-v0.5.8",
+  "stage": 3, "city": "SEL", "stage_name": "airport_terminal_demand", "baseline_purpose": "Airport-only additive-demand provenance and regression contract", "implemented_type": "airport", "canonical_release": "SEL-v0.5.8",
   "metrics": [
     {"metric":"airport_destination_ids","expected":["AIR_GMP_DOM","AIR_GMP_INTL","AIR_ICN_T1","AIR_ICN_T2"],"mode":"EXACT"},
     {"metric":"airport_population_id_count","expected":472,"mode":"EXACT"},
