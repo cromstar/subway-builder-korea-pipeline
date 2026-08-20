@@ -1,0 +1,1 @@
+{"stage":4,"metrics":[{"metric":"university_popids","mode":"SEMANTIC","expected":11429},{"metric":"methodology_total","mode":"EXACT","expected":454733},{"metric":"canonical_total_same_popids","mode":"EXACT","expected":444314},{"metric":"incorporation","mode":"SEMANTIC","expected":"PARTIALLY_INCLUDED"}]}

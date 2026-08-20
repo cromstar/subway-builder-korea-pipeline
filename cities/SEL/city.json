@@ -1,0 +1,8 @@
+{
+  "schema_version": "stage00-city-config/v1",
+  "identity": {"code": "SEL", "name": "Seoul (서울)", "country": "KR", "creator": "tedws", "canonical_version": "0.5.8"},
+  "spatial": {"bbox": [126.3, 37.3189, 127.2453, 37.72], "thumbnail_bbox": [126.3, 37.3189, 127.2453, 37.72], "initial_view": {"longitude": 126.978, "latitude": 37.5665, "zoom": 13.5, "bearing": 0, "pitch": 0}},
+  "map": {"has_foundation_tiles": true, "has_ocean_depth": true},
+  "demand": {"population_target": 9854918, "base_point_budget": 15000, "population_group_max_observed_final": 200, "final_payload_point_count": 15119},
+  "sources": {"metadata_file": "sources.json", "canonical_package_template": "${SUBWAY_BUILDER_DATA}/canonical/SEL/0.5.8/SEL-v0.5.8.zip"}
+}

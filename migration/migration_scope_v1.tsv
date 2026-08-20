@@ -1,0 +1,22 @@
+path_or_group	stage_scope	frozen_classification	decision	basis
+standardization/city-map-pipeline/pipeline	0-5	KEEP_GITHUB	Initial reusable implementation source after separate approval	inventory.tsv
+standardization/city-map-pipeline/schemas	0-5	KEEP_GITHUB	Versioned contracts	inventory.tsv
+standardization/city-map-pipeline/tests	0-5	KEEP_GITHUB	Regression/contract tests	inventory.tsv
+standardization/city-map-pipeline/docs	0-5	KEEP_GITHUB	Methodology documentation	inventory.tsv
+standardization/city-map-pipeline/cities	0-5	KEEP_GITHUB	City profiles, locks, approvals and small receipts only	inventory.tsv
+legacy SEL scripts	0-5	KEEP_REFERENCE	Do not bulk-copy; port verified behavior only	scripts_inventory.tsv; unresolved_items.md
+Stage 3 airport methodology scripts	3	KEEP_GITHUB	Port verified behavior; retain compact provenance	special_demand_provenance.tsv
+Stage 3 airport package/install scripts	3	DEPRECATED	RC packaging/install only	special_demand_provenance.tsv
+Stage 4 university final methodology scripts	4	KEEP_GITHUB	Port behavior with city overrides	stage4_university_provenance.tsv
+Stage 4 pre-fix/historical scripts	4	DEPRECATED	Superseded historical snapshots	stage4_university_provenance.tsv
+Stage 5 final methodology scripts	5	KEEP_GITHUB	Port append-only demand, allocation and validation behavior	stage5_hospital_provenance.tsv
+Stage 5 final verification/label scripts	5	KEEP_REFERENCE	Retain as behavior/provenance reference	stage5_hospital_provenance.tsv
+Stage 5 package/install scripts	5	DEPRECATED	Release/install-specific entrypoints	stage5_hospital_provenance.tsv
+OSM SGIS KTDB HIRA raw data	0-5	KEEP_LOCAL_SOURCE	Source data remain local and outside Git	artifacts_inventory.tsv
+PBF PMTiles GeoJSON Parquet OSRM graphs	0-5	KEEP_LOCAL_SOURCE	Large/generated artifacts remain local	artifacts_inventory.tsv
+canonical SEL/TAE ZIPs	0-5	KEEP_LOCAL_SOURCE	READ_ONLY / NEVER_DELETE; record compact SHA metadata only	canonical verification
+release manifests/audits/signatures	0-5	KEEP_REFERENCE	Copy only compact final/PASS/manifest evidence	proposed_repo_mapping.tsv
+failed resume duplicate temp backup artifacts	0-5	DELETE_CANDIDATE	Future review only; no deletion now	inventory/unresolved review
+Railyard depot map-manager	OUT_OF_SCOPE	EXCLUDED	Separate/out-of-scope systems	unresolved_items.md
+OSM-only/cartographic synthetic demand	OUT_OF_SCOPE	EXCLUDED	Explicitly outside current migration	unresolved_items.md
+Stage 3 airport -1418 delta cause	3	UNRESOLVED	DEFERRED_UNRESOLVED; does not block repo initialization	sel_v058_airport incorporation audit

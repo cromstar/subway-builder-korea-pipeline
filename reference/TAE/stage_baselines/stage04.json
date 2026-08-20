@@ -1,0 +1,1 @@
+{"stage":4,"metrics":[{"metric":"university_populations","mode":"SEMANTIC","expected":5349},{"metric":"university_flow","mode":"EXACT","expected":118057},{"metric":"incorporation","mode":"SEMANTIC","expected":"CONFIRMED_INCLUDED"}]}

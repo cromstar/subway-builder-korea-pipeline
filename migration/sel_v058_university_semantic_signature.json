@@ -1,0 +1,30 @@
+{
+  "canonical_zip_sha256": "98962ee43bdb7e073132d948a1314d1c4775bb7b53d3d338b8423ae692cdc33e",
+  "legacy_candidate": "optimization/SEL-university-autonomous/work/candidate_final_graphics_startview/SEL-v0.5.4-rc2-final-graphics-startview/data/demand_data.json.gz",
+  "legacy_baseline": "optimization/SEL-university-autonomous/inputs/reference/SEL-v0.5.4-rc1-building-attributes-package/data/demand_data.json.gz",
+  "campus_count": 68,
+  "campus_ids_sha256": "7f8cf8d83f69981a3a5a39859bee59ee28a8a7375db7e1d94c24d2df4a4500ad",
+  "campus_demand_sha256": "30340a5dfca7a9f6f8f84aeeea5a5095fae886c5dd1fbdd7e0ea62d70e14ec36",
+  "stage7_campus_demand_total": 403576,
+  "university_population_count": 11429,
+  "additive_population_total": 454733,
+  "popids_sha256": "e37af143f000a17685271cc71eca0d1a8a2735a8173fdc1c94d83b664de4481b",
+  "od_tuples_sha256": "8bd5a521033f61fbd160b384ab7b65f0be87461af3a3b300bf093c36a4852073",
+  "destination_count": 71,
+  "destination_ids_sha256": "713a07a14cc23b58ead6e813e70ab1a63963d47ada5ffb9eeea25c1f21775770",
+  "canonical_comparison": {
+    "popids_present": 11429,
+    "job_residence_pairs_exact": 11429,
+    "driving_distances_exact": 11429,
+    "driving_seconds_exact": 11429,
+    "population_sizes_exact": 11220,
+    "population_sizes_changed": 209,
+    "legacy_total": 454733,
+    "canonical_total_for_same_popids": 444314,
+    "canonical_minus_legacy_total": -10419,
+    "comparison_status": "PARTIAL_MATCH"
+  },
+  "canonical_incorporation": "PARTIALLY_INCLUDED",
+  "evidence_strength": "STRONG",
+  "ordering": "Deterministic sorted string IDs and canonical JSON tuple ordering."
+}

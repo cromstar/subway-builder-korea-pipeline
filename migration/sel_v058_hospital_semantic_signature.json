@@ -1,0 +1,22 @@
+{
+  "city": "SEL",
+  "canonical_package": "${SUBWAY_BUILDER_DATA}/canonical/SEL/0.5.8/SEL-v0.5.8.zip",
+  "canonical_zip_sha256": "98962ee43bdb7e073132d948a1314d1c4775bb7b53d3d338b8423ae692cdc33e",
+  "methodology_candidate": "SEL-v0.5.5-rc1-hospital-demand",
+  "methodology_candidate_demand_sha256": "5fd310b45fc814bf583845394d98472234998fc585966653de9d7c9c5cdb586b",
+  "baseline_demand_sha256": "6276802715389d8b06f21e647ee3366276b8dcff8c7dfbb42e72bb76c5421dba",
+  "hospital_count": 44,
+  "additive_population_total": 48540,
+  "hospital_population_count": 1963,
+  "route_count": 1963,
+  "origin_count": 1030,
+  "destination_ids_sha256": "cabc42f3c8fa48c3281f3209813ce9f98279a1edeb1d24df956f246fceb00048",
+  "destination_coordinates_sha256": "9123369707885ae53dbf5ce7dbe8a3589d1eac8c8e0535f4eadd56792bada628",
+  "popids_sha256": "64bb0ad42a56b746605e56228a4548e092ef523cb2d9b2c7649a55aeb4e3de10",
+  "od_tuples_sha256": "46a5498d667d924309a92dbae5ceebfa028ea12fd48c2ffff0fc0708d9ca3d62",
+  "game_demand_conversion_rate": 0.45,
+  "origin_share_mode": "policy-lock fixed 0.82 internal / 0.18 external subtraction; not proven data-derived",
+  "canonical_incorporation": "EXACT_MATCH",
+  "evidence_strength": "STRONG",
+  "comparison": {"matched_destination_ids": 44, "matched_popids": 1963, "exact_records": 1963, "canonical_total_same_popids": 48540}
+}

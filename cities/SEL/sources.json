@@ -1,0 +1,1 @@
+{"schema_version":"stage00-city-sources/v1","city_code":"SEL","source_metadata_status":"INFORMATIONAL_TBD","sources":[],"notes":"MIGRATION_SCOPE_v1 freezes Stage 0–2 unknown source metadata as INFORMATIONAL/TBD. No dataset version, URL, checksum, or path is inferred from the final package."}

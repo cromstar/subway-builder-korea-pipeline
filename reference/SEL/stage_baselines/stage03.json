@@ -1,0 +1,1 @@
+{"stage":3,"metrics":[{"metric":"destination_count","mode":"SEMANTIC","expected":4},{"metric":"methodology_total","mode":"EXACT","expected":94039},{"metric":"canonical_total_same_popids","mode":"EXACT","expected":92621},{"metric":"incorporation","mode":"SEMANTIC","expected":"PARTIALLY_INCLUDED"}]}

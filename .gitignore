@@ -1,0 +1,38 @@
+.env
+.env.*
+!.env.example
+*.pbf
+*.pmtiles
+*.parquet
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+*.osm
+*.osrm
+*.osrm.*
+# Do not blanket-ignore JSON, CSV, or GeoJSON. Keep small fixtures and
+# reference files; keep large generated GeoJSON outside this repository or
+# under an ignored generated/work directory.
+data/raw/
+data/national/
+data/osrm/
+data/sgis/
+data/ktdb/
+data/hira/
+work/
+generated/
+tmp/
+backups/
+before_*
+*.before_*
+*.backup
+*.bak
+*.log
+*.key
+credentials/
+local.*.json
+__pycache__/
+.pytest_cache/
+.venv/
+venv/

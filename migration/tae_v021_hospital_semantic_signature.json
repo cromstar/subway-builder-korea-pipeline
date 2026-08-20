@@ -1,0 +1,21 @@
+{
+  "city": "TAE",
+  "canonical_package": "${SUBWAY_BUILDER_DATA}/canonical/TAE/0.2.1/TAE-v0.2.1.zip",
+  "canonical_zip_sha256": "d8efa387a7e0a361aa1e174cc1b4de9f39f0924cbf3099a3e780fa1e5fd22c34",
+  "methodology_candidate": "TAE-0.1.8-hospital-additive",
+  "methodology_candidate_demand_sha256": "d5a5ea3ef1292b69daadd2c20f81e1d0ccf8c7979d7e71fd389ddc5e0e86dda2",
+  "hospital_count": 7,
+  "additive_population_total": 3353,
+  "hospital_population_count": 149,
+  "route_count": 149,
+  "origin_count": 134,
+  "destination_ids_sha256": "da3aca79768be161fec47a69d0ebd5445373fb0bfc82d4c3def4a80c1840d070",
+  "destination_coordinates_sha256": "a5da4a164adb95044051268fa3f98bf191152cc781d8d647235e3560baa88854",
+  "popids_sha256": "048350b478c2d488e5565c8ad919570693add04aea5ae31780a4735ddd015be2",
+  "od_tuples_sha256": "8df406975e9001d39514671f6ae48d9ca8dbe5b4d663d53f433337db99fa7ddd",
+  "game_demand_conversion_rate": null,
+  "origin_share_mode": "fixed BASE_BBOX_INTERNAL planning factor 0.82; no data-derived proof",
+  "canonical_incorporation": "EXACT_MATCH",
+  "evidence_strength": "STRONG",
+  "comparison": {"matched_destination_ids": 7, "matched_popids": 149, "exact_records": 149, "canonical_total_same_popids": 3353}
+}

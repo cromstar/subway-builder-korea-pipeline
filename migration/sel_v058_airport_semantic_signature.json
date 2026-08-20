@@ -1,0 +1,75 @@
+{
+  "audit_scope": "SEL Stage 3 airport-additive semantic incorporation only",
+  "canonical_zip": {
+    "path": "${SUBWAY_BUILDER_DATA}/canonical/SEL/0.5.8/SEL-v0.5.8.zip",
+    "sha256": "98962ee43bdb7e073132d948a1314d1c4775bb7b53d3d338b8423ae692cdc33e",
+    "member": "demand_data.json.gz"
+  },
+  "legacy_provenance": {
+    "route_layer": "historical-local-path:SubwayBuilderMap/optimization/SEL-airport-additive-01/work/airport_additive_routing_v1/airport_additive_layer_routed.json",
+    "route_layer_sha256": "a2d750511b2b59e2a246a017b36aa4dddc971af6527f89ea7c3808e29fcdb8a1",
+    "candidate_demand": "historical-local-path:SubwayBuilderMap/optimization/SEL-airport-additive-01/output/SEL-v0.5.2-rc1-airport-additive-demand/demand_data.json.gz",
+    "candidate_demand_sha256": "26b29f1474f5f066c25430b1c9c7db5f7350f7ffc22b5ec477823d0013fd9c81",
+    "pre_airport_demand": "historical-local-path:SubwayBuilderMap/release/candidates/SEL-v0.5.1-rc1/demand_data.json.gz"
+  },
+  "legacy_signature": {
+    "airport_destination_ids": [
+      "AIR_GMP_DOM",
+      "AIR_GMP_INTL",
+      "AIR_ICN_T1",
+      "AIR_ICN_T2"
+    ],
+    "airport_destination_ids_sha256": "5b5bee884e7a2b1a363f0aba54532f5767672a662ef3f752ec61def23f65bffe",
+    "airport_destination_coordinates": [
+      ["AIR_GMP_DOM", [126.8018, 37.558]],
+      ["AIR_GMP_INTL", [126.8006, 37.5656]],
+      ["AIR_ICN_T1", [126.4505, 37.4602]],
+      ["AIR_ICN_T2", [126.4349, 37.4691]]
+    ],
+    "airport_destination_coordinates_sha256": "398311e1bcce28eeeb77af58768c051235ef981a8fc1c925d429ac1b50df9c10",
+    "airport_additive_population_total": 94039,
+    "airport_population_count": 472,
+    "airport_route_count": 472,
+    "airport_popids_sha256": "ef4f2747125c881a65486441f0190f99dc34f92f979980c3aec7c5e2e9b07420",
+    "airport_od_tuples_sha256": "8eebf3418944a857ab22dd06eff74133de527c40d93e830886c2ea41d45ac345",
+    "job_residence_pairs_sha256": "a322d951e7dc06facb0338e35401243024c41c7cae557f769334b4dc4c7fd44f",
+    "driving_distance_summary": {"min": 1766, "max": 87911, "sum": 23028010},
+    "driving_distance_values_sha256": "dcc5fb8468a926cd012eb2f8694b331c76af541fed942eb4d4944f0ce3552124",
+    "driving_seconds_summary": {"min": 275, "max": 5072, "sum": 1383823},
+    "driving_seconds_values_sha256": "1e0efd2750252f0907930689e0ad6cb369447a9280056bcd447b088c8b6722c7"
+  },
+  "candidate_delta_validation": {
+    "all_472_route_popids_present_in_candidate": true,
+    "exact_route_tuples_present_in_candidate": 472,
+    "candidate_minus_pre_airport_pop_count": 472,
+    "candidate_minus_pre_airport_population_total": 94039,
+    "status": "EXACT_MATCH"
+  },
+  "canonical_comparison": {
+    "destination_ids_present": 4,
+    "destination_coordinates_exact": 4,
+    "legacy_popids_present": 472,
+    "all_legacy_popids_present": true,
+    "job_residence_pairs_exact": 472,
+    "job_residence_pairs_sha256": "a322d951e7dc06facb0338e35401243024c41c7cae557f769334b4dc4c7fd44f",
+    "driving_distance_values_exact": 472,
+    "driving_distance_values_sha256": "dcc5fb8468a926cd012eb2f8694b331c76af541fed942eb4d4944f0ce3552124",
+    "driving_seconds_values_exact": 472,
+    "driving_seconds_values_sha256": "1e0efd2750252f0907930689e0ad6cb369447a9280056bcd447b088c8b6722c7",
+    "full_od_tuples_exact": 116,
+    "population_sizes_exact": 116,
+    "population_sizes_changed": 356,
+    "legacy_population_total": 94039,
+    "canonical_population_total_for_same_472_popids": 92621,
+    "population_total_delta_canonical_minus_legacy": -1418,
+    "comparison_status": "PARTIAL_MATCH"
+  },
+  "unavailable_or_not_used": [
+    "No legacy airport candidate ZIP was retained for direct ZIP-to-ZIP SHA256 comparison with canonical SEL-v0.5.8.",
+    "No approved manifest directly states that the v0.5.8 canonical package was assembled from the airport RC1 candidate.",
+    "No pipeline rebuild or OSRM rerun was performed."
+  ],
+  "evidence_strength": "STRONG",
+  "conclusion": "PARTIALLY_INCLUDED",
+  "method": "Deterministic ordering by string ID; JSON serialization, gzip timestamp, record order, and key order were excluded from comparison."
+}

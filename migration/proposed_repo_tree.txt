@@ -1,0 +1,19 @@
+city-map-pipeline/
+  README.md
+  .gitignore
+  docs/
+    00_config_bbox.md
+    01_base_map.md
+    02_commute_demand.md
+    03_terminal_demand.md
+    04_university_demand.md
+    05_hospital_demand.md
+  pipeline/stage00_config/
+  pipeline/stage01_base_map/
+  pipeline/stage02_commute/
+  pipeline/stage03_terminal/
+  pipeline/stage04_university/
+  pipeline/stage05_hospital/
+  common/geo/  common/demand/  common/routing/  common/validation/  common/io/
+  cities/SEL/  cities/TAE/  cities/TEMPLATE/
+  schemas/  reference/SEL/  reference/TAE/  tests/  migration/

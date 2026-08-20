@@ -1,0 +1,27 @@
+{
+  "canonical_zip_sha256": "d8efa387a7e0a361aa1e174cc1b4de9f39f0924cbf3099a3e780fa1e5fd22c34",
+  "legacy_candidate": "optimization/TAE-university-u1u2-01/u7/candidate/TAE-0.1.7-university-additive/demand_data.json.gz",
+  "legacy_baseline": "standardization/city-map-pipeline/release_candidates/TAE-0.1.7/TAE-0.1.7/demand_data.json.gz",
+  "campus_count": 25,
+  "campus_ids_sha256": "88853477da1c2210c812ec142bb9464ff1d4dff406987b95e67e4454fb1f5939",
+  "institution_demand_sha256": "0b1235d488bc35194b6c8ee309f4c2855ce3496c2f8dd46b7b4a680588118f3c",
+  "additive_population_total": 118057,
+  "university_population_count": 5349,
+  "route_count": 5349,
+  "popids_sha256": "297811910f14de2c17721bcaa7bc3c2ef85005941a0bfe1c70a350066c2570cd",
+  "od_tuples_sha256": "99addbb318e47b810ea3582086de5aecd544ce1c9c6ee0d9a07afbc282db8d23",
+  "destination_count": 24,
+  "destination_ids_sha256": "2ee8964bc61972f7208b9cc0a0fd8481269b8e504791193ddcc3f57a71a11349",
+  "canonical_comparison": {
+    "popids_present": 5349,
+    "job_residence_pairs_exact": 5349,
+    "population_sizes_exact": 5349,
+    "driving_distances_exact": 5349,
+    "driving_seconds_exact": 5349,
+    "canonical_total_for_same_popids": 118057,
+    "comparison_status": "EXACT_MATCH"
+  },
+  "canonical_incorporation": "CONFIRMED_INCLUDED",
+  "evidence_strength": "STRONG",
+  "ordering": "Deterministic sorted string IDs and canonical JSON tuple ordering."
+}

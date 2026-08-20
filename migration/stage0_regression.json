@@ -1,0 +1,31 @@
+{
+  "stage": 0,
+  "SEL": {
+    "status": "PASS",
+    "canonical_version": "0.5.8",
+    "checks": [
+      {"field": "identity.code", "mode": "EXACT", "expected": "SEL"},
+      {"field": "identity.canonical_version", "mode": "EXACT", "expected": "0.5.8"},
+      {"field": "spatial.bbox", "mode": "EXACT", "expected": [126.3, 37.3189, 127.2453, 37.72]},
+      {"field": "spatial.initial_view", "mode": "EXACT", "expected": {"longitude": 126.978, "latitude": 37.5665, "zoom": 13.5, "bearing": 0, "pitch": 0}},
+      {"field": "map", "mode": "EXACT", "expected": {"has_foundation_tiles": true, "has_ocean_depth": true}},
+      {"field": "demand.base_point_budget", "mode": "SEMANTIC", "expected": 15000, "provenance": "reviewed legacy Stage 0 selected result; canonical payload contains downstream additions"},
+      {"field": "demand.final_payload_point_count", "mode": "INFORMATIONAL", "expected": 15119},
+      {"field": "demand.population_group_max_observed_final", "mode": "INFORMATIONAL", "expected": 200}
+    ]
+  },
+  "TAE": {
+    "status": "PASS",
+    "canonical_version": "0.2.1",
+    "checks": [
+      {"field": "identity.code", "mode": "EXACT", "expected": "TAE"},
+      {"field": "identity.canonical_version", "mode": "EXACT", "expected": "0.2.1"},
+      {"field": "spatial.bbox", "mode": "EXACT", "expected": [128.37761, 35.7159351, 128.8592195, 35.970737]},
+      {"field": "spatial.initial_view", "mode": "EXACT", "expected": {"longitude": 128.61841475, "latitude": 35.84333605, "zoom": 13.5, "bearing": 0, "pitch": 0}},
+      {"field": "map", "mode": "EXACT", "expected": {"has_foundation_tiles": true, "has_ocean_depth": true}},
+      {"field": "demand.base_point_budget", "mode": "SEMANTIC", "expected": 5000, "provenance": "reviewed DAEGU G3 Stage 0 policy; canonical payload contains downstream additions"},
+      {"field": "demand.final_payload_point_count", "mode": "INFORMATIONAL", "expected": 5033},
+      {"field": "demand.population_group_max_observed_final", "mode": "INFORMATIONAL", "expected": 220}
+    ]
+  }
+}

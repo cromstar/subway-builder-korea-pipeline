@@ -1,0 +1,20 @@
+current_path	proposed_repository_path	classification	migration_method
+standardization/city-map-pipeline/pipeline	pipeline	KEEP_GITHUB	Copy as initial canonical source without semantic refactor.
+standardization/city-map-pipeline/schemas	schemas	KEEP_GITHUB	Copy unchanged.
+standardization/city-map-pipeline/tests	tests	KEEP_GITHUB	Copy unchanged and run only lightweight tests after migration approval.
+standardization/city-map-pipeline/docs	docs	KEEP_GITHUB	Copy unchanged; add this inventory later if approved.
+standardization/city-map-pipeline/cities	cities	KEEP_GITHUB	Copy profiles, approvals, locks, source receipts, and manifests; exclude bulk artifacts.
+standardization/city-map-pipeline/baselines	baselines	KEEP_REFERENCE	Copy small baseline JSON and compatibility fixtures only.
+standardization/city-map-pipeline/audits/**/{*.md,*.json,*.tsv}	audits/reference	KEEP_REFERENCE	Select final/approval/manifest evidence; exclude generated bulk tables and GIS outputs.
+standardization/city-map-pipeline/release_candidates/**/{*manifest*,*sha256*,*notes*}	references/releases	KEEP_REFERENCE	Copy small release evidence only.
+scripts	legacy/sel	KEEP_REFERENCE	Do not migrate wholesale; port a script only after Stage ownership and regression contract are approved.
+scripts/special_demand	legacy/special_demand	UNKNOWN	Hold outside initial repository until Stage 3-5 mapping is approved.
+release	local-regression/SEL	KEEP_REFERENCE	Do not copy packages; record checksums and baseline manifests in repository.
+release_candidates	local-regression/candidates	KEEP_REFERENCE	Do not copy packages; retain local evidence.
+data	${SUBWAY_BUILDER_DATA}/national-or-derived	KEEP_LOCAL_SOURCE	Keep outside repository; add source manifests/receipts only.
+demand	${SUBWAY_BUILDER_DATA}/derived/SEL	KEEP_LOCAL_SOURCE	Keep outside repository; use reproducible output paths.
+osrm	${SUBWAY_BUILDER_DATA}/derived/osrm	KEEP_LOCAL_SOURCE	Keep outside repository; generate from declared sources.
+output	${SUBWAY_BUILDER_DATA}/work/output	KEEP_LOCAL_SOURCE	Keep outside repository; regression validation reads manifests/checksums.
+optimization	local-reference/optimization	KEEP_REFERENCE	Retain local; selectively promote verified policy documents or fixtures.
+tools/map-manager	unassigned	UNKNOWN	No migration until tool ownership and license/scope are confirmed.
+depot	unassigned	UNKNOWN	No migration until repository purpose and overlap are confirmed.

@@ -1,0 +1,1 @@
+{"stage":5,"metrics":[{"metric":"hospital_destinations","mode":"SEMANTIC","expected":7},{"metric":"hospital_populations","mode":"SEMANTIC","expected":149},{"metric":"hospital_flow","mode":"EXACT","expected":3353},{"metric":"conversion_policy","mode":"SEMANTIC","expected":"activity_specific"},{"metric":"internal_share","mode":"INFORMATIONAL","expected":0.82}]}
