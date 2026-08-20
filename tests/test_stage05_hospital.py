@@ -10,6 +10,9 @@ def rec(i,activity='patient_activity',value=100):return {'hospital_id':i,'destin
 def base():return {'points':[{'id':'N1','popIds':[]},{'id':'N2','popIds':[]}],'populations':[]}
 class Stage05Tests(unittest.TestCase):
  def test_profiles(self):self.assertEqual(validate_profile(profile('SEL'),'SEL')['status'],'PASS');self.assertEqual(validate_profile(profile('TAE'),'TAE')['status'],'PASS')
+ def test_template_requires_approved_city_policy(self):
+  p=profile('TEMPLATE');r=validate_profile(p,'TEMPLATE');self.assertEqual((r['status'],r['executable']),('TEMPLATE',False));self.assertIsNone(p['policy']['internal_share']);self.assertEqual(p['policy']['internal_share_basis'],'REQUIRED_APPROVED_INPUT')
+  with self.assertRaises(ValueError):convert_activity(rec('A'),p['policy'])
  def test_hospital_validation_duplicate_contract(self):
   validate_hospital(rec('A'))
   with self.assertRaises(ValueError):validate_hospital({'hospital_id':'A'})
