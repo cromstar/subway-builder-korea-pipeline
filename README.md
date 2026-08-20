@@ -102,3 +102,7 @@ validation contracts, compact Golden Baselines, explicit regression modes, and
 external-data isolation. Git provides the portable pipeline contracts and
 verification surface; it alone does not provide the approved external data or
 all production build tools.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
