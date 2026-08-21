@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage 1 production-build declaration",
+  "type": "object",
+  "required": ["status", "building_strategy", "building_sources", "manual_overrides"],
+  "properties": {
+    "status": {"enum": ["REQUIRES_APPROVED_INPUTS", "NON_EXECUTABLE_REQUIRES_APPROVED_BUILDING_STRATEGY"]},
+    "building_strategy": {"type": ["string", "null"], "enum": ["OSM_PRIMARY", "PUBLIC_PRIMARY_OSM_SUPPLEMENT", null]},
+    "building_sources": {
+      "type": "object",
+      "properties": {
+        "osm": {"$ref": "#/$defs/osmSource"},
+        "public_buildings": {"$ref": "#/$defs/publicSource"}
+      },
+      "additionalProperties": false
+    },
+    "manual_overrides": {
+      "type": "object",
+      "properties": {
+        "surface_station_buildings": {"$ref": "#/$defs/override"},
+        "label_overrides": {"$ref": "#/$defs/override"},
+        "building_attribute_overrides": {"$ref": "#/$defs/override"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "NON_EXECUTABLE_REQUIRES_APPROVED_BUILDING_STRATEGY"}}},
+      "then": {"properties": {"building_strategy": {"type": "null"}, "building_sources": {"maxProperties": 0}, "manual_overrides": {"maxProperties": 0}}}
+    },
+    {
+      "if": {"properties": {"building_strategy": {"const": "OSM_PRIMARY"}}},
+      "then": {"properties": {"building_sources": {"required": ["osm"]}}}
+    },
+    {
+      "if": {"properties": {"building_strategy": {"const": "PUBLIC_PRIMARY_OSM_SUPPLEMENT"}}},
+      "then": {"properties": {"building_sources": {"required": ["osm", "public_buildings"]}}}
+    }
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["role", "receipt_id", "source_crs"],
+      "properties": {
+        "role": {"type": "string"},
+        "receipt_id": {"type": "string", "minLength": 1},
+        "source_crs": {"type": "string", "pattern": "^EPSG:"},
+        "path_template": {"type": "string", "pattern": "^\\$\\{SUBWAY_BUILDER_DATA\\}/"}
+      },
+      "additionalProperties": false
+    },
+    "osmSource": {"allOf": [{"$ref": "#/$defs/source"}, {"properties": {"role": {"const": "OSM_PBF"}}}]},
+    "publicSource": {"allOf": [{"$ref": "#/$defs/source"}, {"properties": {"role": {"const": "PUBLIC_BUILDINGS"}}}]},
+    "override": {
+      "type": "object",
+      "required": ["status", "reference"],
+      "properties": {
+        "status": {"enum": ["NOT_APPLICABLE", "OPTIONAL_REVIEWED_INPUT", "REQUIRED_REVIEWED_INPUT"]},
+        "reference": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

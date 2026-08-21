@@ -7,6 +7,14 @@ import re
 import subprocess
 from pathlib import Path
 
+from .strategies import BuildingStrategy, parse_building_strategy
+
+
+PORTABLE_DATA_PREFIX = "${SUBWAY_BUILDER_DATA}/"
+SOURCE_ROLES = {"osm": "OSM_PBF", "public_buildings": "PUBLIC_BUILDINGS"}
+OVERRIDE_STATUSES = {"NOT_APPLICABLE", "OPTIONAL_REVIEWED_INPUT", "REQUIRED_REVIEWED_INPUT"}
+OVERRIDE_KEYS = {"surface_station_buildings", "label_overrides", "building_attribute_overrides"}
+
 
 def _error(errors: list[dict], field: str, message: str) -> None:
     errors.append({"field": field, "message": message})
@@ -16,7 +24,7 @@ def validate_map_config(data: object) -> dict:
     errors: list[dict] = []
     if not isinstance(data, dict):
         return {"status": "FAIL", "errors": [{"field": "$", "message": "must be object"}]}
-    required = {"schema_version", "city_code", "pmtiles", "layers", "labels", "buildings", "water_parks", "foundations", "overrides"}
+    required = {"schema_version", "city_code", "pmtiles", "layers", "labels", "buildings", "water_parks", "foundations", "overrides", "production_build"}
     for key in data:
         if key not in required:
             _error(errors, key, "unsupported field")
@@ -35,7 +43,82 @@ def validate_map_config(data: object) -> dict:
         _error(errors, "labels", "requires confirmed label fields")
     for value in _walk_strings(data):
         if value.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:[\\/]", value): _error(errors, "path", "absolute local paths are forbidden")
-    return {"status": "PASS" if not errors else "FAIL", "errors": errors, "validator": "stage01-map-config/v1"}
+    production = validate_production_build(data.get("production_build"), data.get("city_code"))
+    errors.extend(production["errors"])
+    if errors:
+        return {"status": "FAIL", "errors": errors, "validator": "stage01-map-config/v1", "executable": False}
+    if production["status"] == "TEMPLATE":
+        return {"status": "TEMPLATE", "errors": [], "validator": "stage01-map-config/v1", "executable": False}
+    return {"status": "PASS", "errors": [], "validator": "stage01-map-config/v1", "executable": True}
+
+
+def validate_production_build(data: object, city_code: object = None) -> dict:
+    """Validate declarations only; no source, GIS, or PMTiles work occurs here."""
+    errors: list[dict] = []
+    if not isinstance(data, dict):
+        return {"status": "FAIL", "errors": [{"field": "production_build", "message": "required object"}], "executable": False}
+    template = data.get("status") == "NON_EXECUTABLE_REQUIRES_APPROVED_BUILDING_STRATEGY"
+    if template:
+        if data.get("building_strategy") is not None:
+            _error(errors, "production_build.building_strategy", "template must not select an executable strategy")
+        if data.get("building_sources") != {}:
+            _error(errors, "production_build.building_sources", "template must have no source declarations")
+        if data.get("manual_overrides") != {}:
+            _error(errors, "production_build.manual_overrides", "template must have no executable overrides")
+        return {"status": "TEMPLATE" if not errors else "FAIL", "errors": errors, "executable": False}
+    if data.get("status") != "REQUIRES_APPROVED_INPUTS":
+        _error(errors, "production_build.status", "production city requires REQUIRES_APPROVED_INPUTS")
+    try:
+        strategy = parse_building_strategy(data.get("building_strategy"))
+    except ValueError as error:
+        _error(errors, "production_build.building_strategy", str(error))
+        strategy = None
+    sources = data.get("building_sources")
+    if not isinstance(sources, dict):
+        _error(errors, "production_build.building_sources", "must be object")
+        sources = {}
+    for name, role in SOURCE_ROLES.items():
+        required = name == "osm" or strategy is BuildingStrategy.PUBLIC_PRIMARY_OSM_SUPPLEMENT
+        source = sources.get(name)
+        if required and not isinstance(source, dict):
+            _error(errors, f"production_build.building_sources.{name}", "required for selected strategy")
+            continue
+        if source is None:
+            continue
+        if not isinstance(source, dict):
+            _error(errors, f"production_build.building_sources.{name}", "must be object")
+            continue
+        if source.get("role") != role:
+            _error(errors, f"production_build.building_sources.{name}.role", f"must be {role}")
+        if not isinstance(source.get("receipt_id"), str) or not source["receipt_id"].strip():
+            _error(errors, f"production_build.building_sources.{name}.receipt_id", "non-empty receipt_id required")
+        if not isinstance(source.get("source_crs"), str) or not source["source_crs"].startswith("EPSG:"):
+            _error(errors, f"production_build.building_sources.{name}.source_crs", "EPSG source_crs required")
+        template_value = source.get("path_template")
+        if template_value is not None and (not isinstance(template_value, str) or not template_value.startswith(PORTABLE_DATA_PREFIX)):
+            _error(errors, f"production_build.building_sources.{name}.path_template", "must use ${SUBWAY_BUILDER_DATA}/ when declared")
+    for name in sources:
+        if name not in SOURCE_ROLES:
+            _error(errors, f"production_build.building_sources.{name}", "unsupported source role")
+    overrides = data.get("manual_overrides")
+    if not isinstance(overrides, dict):
+        _error(errors, "production_build.manual_overrides", "must be object")
+        overrides = {}
+    for name, item in overrides.items():
+        if name not in OVERRIDE_KEYS:
+            _error(errors, f"production_build.manual_overrides.{name}", "unsupported override type")
+            continue
+        if not isinstance(item, dict) or item.get("status") not in OVERRIDE_STATUSES:
+            _error(errors, f"production_build.manual_overrides.{name}", "valid override status required")
+            continue
+        reference = item.get("reference")
+        if item["status"] == "REQUIRED_REVIEWED_INPUT" and not isinstance(reference, str):
+            _error(errors, f"production_build.manual_overrides.{name}.reference", "required reviewed input needs reference")
+        if reference is not None:
+            valid = isinstance(reference, str) and reference.startswith("cities/") and "/overrides/" in reference and ".." not in reference.split("/")
+            if not valid:
+                _error(errors, f"production_build.manual_overrides.{name}.reference", "must be a portable cities/<CITY>/overrides/ reference")
+    return {"status": "PASS" if not errors else "FAIL", "errors": errors, "executable": not errors}
 
 
 def _walk_strings(value: object):
