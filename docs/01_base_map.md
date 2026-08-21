@@ -6,11 +6,25 @@ SEL `v0.5.8` and TAE `v0.2.1` PMTiles verify, use maxzoom 15, and expose the req
 
 SEL confirms the Korean `name` label field. TAE confirms bilingual administrative anchor fields (`name`, `name_ko`, `name_en`). Road-name language and a common building-filter policy remain deferred. TAE building attributes evidence city-specific MOLIT/OSM integration and are not generalized.
 
-## Production-build contract (P0-A1)
+## Production-build contract (P0-A1/P0-A2)
 
-P0-A1 adds the contract/profile layer only; it does **not** yet implement PBF
-processing, public/OSM matching, PMTiles construction, repacking, or a full
-production build.
+P0-A1 added the contract/profile layer. P0-A2 adds source-normalization
+adapters only: OSM and public-building inputs can be converted to deterministic
+WGS84 normalized building records with source receipt, feature ID, raw
+height/levels/type/name fields, geometry status, and lineage. TAE public
+features use their declared EPSG:5186 source CRS and require an approved
+transform adapter before WGS84 BBOX intersection. Invalid polygonal geometry
+is rejected unless an approved repair adapter is supplied.
+
+P0-A2 does **not** parse a PBF itself, run GIS tools, match public and OSM
+features, deduplicate, merge attributes, construct PMTiles, repack tiles, or
+perform a full production build. The normalized records are deliberately
+separate inputs to P0-A3's matching/deduplication work.
+
+For large-city execution, the adapter can write sorted normalized records as
+`stage01-normalized-buildings-ndjson/v1` to a caller-selected external work
+path (normally under `${SUBWAY_BUILDER_DATA}/work/`). It never selects a local
+machine path or stores intermediates in Git.
 
 The only executable-city building strategies are `OSM_PRIMARY` and
 `PUBLIC_PRIMARY_OSM_SUPPLEMENT`. SEL explicitly declares `OSM_PRIMARY`; TAE
