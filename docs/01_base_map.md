@@ -26,6 +26,30 @@ For large-city execution, the adapter can write sorted normalized records as
 path (normally under `${SUBWAY_BUILDER_DATA}/work/`). It never selects a local
 machine path or stores intermediates in Git.
 
+## Public/OSM merge contract (P0-A3)
+
+P0-A3 ports the retained TAE RC2 policy for
+`PUBLIC_PRIMARY_OSM_SUPPLEMENT`: intersecting candidates use IoU `>= 0.10`,
+minimum intersection coverage `>= 0.50`, or containment with coverage
+`>= 0.20`. Each OSM feature chooses the highest score, with the public ID as a
+stable tie-break; unmatched candidates may use the legacy `<= 1 m` nearest-edge
+fallback. Public geometry remains authoritative. Public A1 groups are dissolved
+before exact-geometry deduplication; unmatched valid OSM buildings remain OSM
+supplements.
+
+The merge output preserves public and OSM IDs, raw source attributes, matching
+classification/rule, and geometry source. Raw public height/levels/type take
+precedence when present; matched OSM name/tags are retained. This phase does
+not derive final renderer height. `OSM_PRIMARY` bypasses all cross-source work.
+
+`PUBLIC_PRIMARY_OSM_SUPPLEMENT` requires an explicit approved matching policy;
+it has no national or SEL fallback. Matching receives a production
+geometry-operations adapter. That adapter must
+implement the legacy spatial-index/intersection/metric-distance semantics (the
+TAE legacy script used GeoPandas spatial joins and Shapely in EPSG:5179). No
+GIS dependency or full-city matching run is bundled or performed by this phase.
+PMTiles, foundations, labels, and orchestration remain pending.
+
 The only executable-city building strategies are `OSM_PRIMARY` and
 `PUBLIC_PRIMARY_OSM_SUPPLEMENT`. SEL explicitly declares `OSM_PRIMARY`; TAE
 explicitly declares `PUBLIC_PRIMARY_OSM_SUPPLEMENT`. There is no national
@@ -34,9 +58,8 @@ strategy, source receipts, and policy inputs.
 
 `OSM_PRIMARY` requires an OSM PBF declaration and does not require public
 building footprints. `PUBLIC_PRIMARY_OSM_SUPPLEMENT` requires both OSM and
-public-building declarations; a later phase will port the approved TAE
-matching/enrichment/supplement behavior. Source declarations are identities and
-receipts, not raw data, and any declared path template must start with
+public-building declarations plus its explicit approved matching policy. Source
+declarations are identities and receipts, not raw data, and any declared path template must start with
 `${SUBWAY_BUILDER_DATA}/`.
 
 Manual creator judgment is a reproducible input, never an automatic selection

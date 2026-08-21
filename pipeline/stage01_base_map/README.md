@@ -17,3 +17,12 @@ and a final combined building set remain pending P0-A3. No PMTiles production
 build/repack is implemented here. The adapter can write deterministic NDJSON
 records to a caller-selected external work path; it does not write generated
 data into this repository.
+
+P0-A3 adds strategy-driven public/OSM merge logic. The retained TAE RC2 policy
+uses overlap/coverage/containment scoring, a deterministic public-ID tie-break,
+and a one-metre nearest-edge fallback. It preserves public geometry, raw source
+lineage, matched OSM tags/name, and unmatched OSM supplements. Public A1
+dissolve plus exact-geometry deduplication is explicit. SEL `OSM_PRIMARY`
+bypasses cross-source matching; public-primary requires its policy explicitly,
+with no city/default fallback. Final height derivation, PMTiles, labels,
+foundations, and full orchestration remain unimplemented.
