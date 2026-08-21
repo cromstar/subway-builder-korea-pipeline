@@ -50,6 +50,54 @@ TAE legacy script used GeoPandas spatial joins and Shapely in EPSG:5179). No
 GIS dependency or full-city matching run is bundled or performed by this phase.
 PMTiles, foundations, labels, and orchestration remain pending.
 
+## Production contracts resumed (P0-A4)
+
+The retained TAE RC2 effective-level policy is executable: MOLIT `A26` ground
+levels, then matched OSM levels, then MOLIT `A16 / 3`, then a MOLIT use-code
+median or one level; output height is levels times three metres. TAE foundation
+features use the retained height-quarter rule, clamped to 1–30.
+
+Road, water, and park records preserve the retained osmium tag filters and
+renderer fields. Tippecanoe and pmtiles command construction is portable and
+external; it does not run a tool or write generated data to Git. A creator
+selection file is required before a required building exclusion is applied;
+historical exclusion counts never choose targets.
+
+SEL and TAE bilingual rendering are enabled only through a creator-approved
+mapping artifact. Mapping entries must be approved, official-confirmed, or
+manually verified. Candidate or automatic Romanization is rejected. Full-city
+SEL/TAE regression remains pending P0-A5.
+
+SEL now has the explicit SEL-only `FIXED_10M` final fallback policy. It uses
+an explicit source height first, an approved levels rule when declared, then a
+creator-approved override, and otherwise 10.0 m. Its basis is
+`USER_APPROVED_POLICY`, not legacy evidence; TAE and TEMPLATE never inherit it.
+
+The Stage 1 production orchestrator is implemented as
+`pipeline.stage01_base_map.production.run_stage1`. It connects explicit
+external source inputs through build, validation, and manifest output; full
+production certification remains pending P0-A5 recertification.
+
+Production labels retain the canonical MapGen partition: `city` labels write
+to `city_labels`, `borough`/`county`/`town`/`suburb` to `suburb_labels`, and
+`quarter`/`village`/`neighbourhood`/`hamlet` to `neighborhood_labels`. A
+generic `labels` production layer is not valid. Approved bilingual mappings
+enrich the routed feature without changing its layer.
+
+Creator building exclusions define the authoritative final building set before
+both building and foundation features are emitted. Stage 1 manifests record
+bbox, profile, strategy, source and mapping hashes, height-policy provenance,
+override provenance, output hashes, and the passing validation result. Full
+production certification remains pending P0-A5 recertification.
+
+`OSM_PBF` is an explicit runtime source type: the retained `osmium
+tags-filter`/`osmium export` building adapter consumes it before normalization;
+it never enters the JSON fixture reader. Creator label overrides use approved
+legacy `override/v1` artifacts with exact stable label IDs. They are applied
+after approved bilingual mapping, preserve the canonical label layer, and add
+their hash and application metrics to Stage 1 provenance. Production
+certification remains pending P0-A5 recertification.
+
 The only executable-city building strategies are `OSM_PRIMARY` and
 `PUBLIC_PRIMARY_OSM_SUPPLEMENT`. SEL explicitly declares `OSM_PRIMARY`; TAE
 explicitly declares `PUBLIC_PRIMARY_OSM_SUPPLEMENT`. There is no national

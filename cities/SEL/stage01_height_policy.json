@@ -1,0 +1,15 @@
+{
+  "schema_version": "stage01-height-policy/v1",
+  "city_code": "SEL",
+  "policy_id": "SEL_FIXED_10M_V1",
+  "policy_basis": "USER_APPROVED_POLICY",
+  "legacy_equivalence": "NOT_REQUIRED",
+  "precedence": [
+    "EXPLICIT_SOURCE",
+    "LEVELS_DERIVED_IF_APPROVED_RULE_APPLIES",
+    "MANUAL_OVERRIDE",
+    "FIXED_10M_FALLBACK"
+  ],
+  "fallback_height_m": 10.0,
+  "inheritance": "SEL_ONLY_NO_TEMPLATE_OR_TAE_INHERITANCE"
+}

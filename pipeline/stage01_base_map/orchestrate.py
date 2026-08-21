@@ -1,0 +1,51 @@
+"""Small Stage 1 subset orchestration over already approved external inputs.
+
+It deliberately does not discover sources, run GIS tools, or choose manual
+inputs. Those activities are caller-owned external production prerequisites.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+from .foundations import FoundationPolicy, build_foundation_features
+from .height import HeightPolicy, RendererBuilding, finalize_heights
+from .labels import apply_bilingual_mapping, apply_label_override, load_approved_bilingual_mapping, load_approved_label_override, normalize_labels, route_canonical_label_layers
+from .layers import normalize_parks, normalize_roads, normalize_water
+from .matching import MergedBuilding
+from .overrides import apply_feature_exclusions, load_creator_exclusion
+
+
+@dataclass(frozen=True)
+class Stage1SubsetResult:
+    buildings: tuple[dict, ...]
+    roads: tuple[dict, ...]
+    water: tuple[dict, ...]
+    parks: tuple[dict, ...]
+    labels: dict[str, tuple[dict, ...]]
+    foundations: tuple[dict, ...]
+    provenance: dict
+
+
+def build_subset(*, merged_buildings: Iterable[MergedBuilding], height_policy: HeightPolicy, foundation_policy: FoundationPolicy, road_features: Iterable[dict], water_features: Iterable[dict], park_features: Iterable[dict], label_features: Iterable[dict], bilingual_mapping: Path | None = None, label_override: Path | None = None, building_exclusion: Path | None = None, height_overrides: dict[str, float] | None = None) -> Stage1SubsetResult:
+    rendered: tuple[RendererBuilding, ...] = finalize_heights(merged_buildings, policy=height_policy, height_overrides=height_overrides)
+    final_rendered = rendered
+    buildings = [{"type": "Feature", "properties": {"stable_id": item.building.merged_id, "height": item.height, "heightSource": item.height_source, "heightRule": item.height_rule}, "geometry": item.building.geometry} for item in final_rendered]
+    provenance: dict = {"height_policy": height_policy.policy_id, "bilingual_mapping": None, "label_override": None, "building_exclusion": None}
+    if building_exclusion is not None:
+        excluded, report = load_creator_exclusion(building_exclusion)
+        buildings, metrics = apply_feature_exclusions(buildings, excluded)
+        retained_ids = {str(item["properties"]["stable_id"]) for item in buildings}
+        final_rendered = tuple(item for item in rendered if item.building.merged_id in retained_ids)
+        provenance["building_exclusion"] = {**report, **metrics}
+    labels = normalize_labels(label_features)
+    if bilingual_mapping is not None:
+        mapping, digest = load_approved_bilingual_mapping(bilingual_mapping)
+        labels = apply_bilingual_mapping(labels, mapping)
+        provenance["bilingual_mapping"] = {"sha256": digest, "mapping_count": len(mapping)}
+    if label_override is not None:
+        override, report = load_approved_label_override(label_override)
+        labels, metrics = apply_label_override(labels, override)
+        provenance["label_override"] = {**report, **metrics}
+    return Stage1SubsetResult(tuple(buildings), normalize_roads(road_features), normalize_water(water_features), normalize_parks(park_features), route_canonical_label_layers(labels), build_foundation_features(final_rendered, policy=foundation_policy), provenance)
