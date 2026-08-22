@@ -70,13 +70,13 @@ def filter_internal_flows(flows: list[dict], allowed_zones: set[str]) -> list[di
     return [flow for flow in flows if flow["origin_zone"] in allowed_zones and flow["destination_zone"] in allowed_zones]
 
 
-def ipf_balance(seed: dict[tuple[str, str], float], residents: dict[str, int], jobs: dict[str, int], *, iterations: int = 1000, tolerance: float = 1e-9) -> dict[tuple[str, str], float]:
+def ipf_balance(seed: dict[tuple[str, str], float], residents: dict[str, int], jobs: dict[str, int], *, iterations: int = 1000, tolerance: float = 1e-9, return_metrics: bool = False):
     """Balance positive supported seed cells without creating structural-zero cells."""
     require_marginals(residents, jobs)
     result = {key: float(value) for key, value in seed.items() if value > 0}
     if not result and sum(residents.values()):
         raise ValueError("positive seed support required")
-    for _ in range(iterations):
+    for iteration in range(1, iterations + 1):
         for origin, target in residents.items():
             keys = [key for key in result if key[0] == origin]
             current = sum(result[key] for key in keys)
@@ -94,6 +94,8 @@ def ipf_balance(seed: dict[tuple[str, str], float], residents: dict[str, int], j
         row_error = max((abs(sum(value for (o, _), value in result.items() if o == zone) - target) for zone, target in residents.items()), default=0)
         col_error = max((abs(sum(value for (_, d), value in result.items() if d == zone) - target) for zone, target in jobs.items()), default=0)
         if max(row_error, col_error) <= tolerance:
+            if return_metrics:
+                return result, {"iterations": iteration, "tolerance": tolerance, "max_row_residual": row_error, "max_column_residual": col_error, "converged": True}
             return result
     raise ValueError("IPF did not converge within the supplied iteration limit")
 

@@ -1,9 +1,29 @@
 {
-  "schema_version": "stage02-commute-profile/v1",
+  "schema_version": "stage02-commute-profile/v2",
   "city_code": "TEMPLATE",
   "marginals": {"resident_total": 1, "job_total": 1, "source_status": "REPLACE_WITH_APPROVED_EVIDENCE"},
   "nodes": {"base_point_budget": 1, "optimization": "sqrt_demand"},
   "od": {"external_flow_policy": "DECLARE_CITY_POLICY", "seed_role": "STRUCTURAL_SEED", "balancing": "IPF_RAS"},
   "routing": {"execution_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY", "profile_reference": "environment-provided"},
-  "sources": {"external_source_schema": "schemas/stage02_external_source.schema.json", "availability": "RUNTIME_REQUIRED"}
+  "sources": {"external_source_schema": "schemas/stage02_typed_source_receipt.schema.json", "availability": "RUNTIME_REQUIRED"},
+  "production": {
+    "status":"NON_EXECUTABLE_REQUIRES_APPROVAL",
+    "source_receipts":[
+      {"source_type":"SGIS_RESIDENT_GRID","source_id":"TEMPLATE_SGIS_RESIDENT","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"SGIS_EMPLOYMENT_GRID","source_id":"TEMPLATE_SGIS_EMPLOYMENT","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"SGIS_GRID_BOUNDARY","source_id":"TEMPLATE_GRID_BOUNDARY","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"ADMIN_ZONE_BOUNDARY","source_id":"TEMPLATE_ADMIN_BOUNDARY","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"COMMUTE_OD","source_id":"TEMPLATE_OD","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"COMMUTE_OD_CODEBOOK","source_id":"TEMPLATE_CODEBOOK","version":"REQUIRES_APPROVAL","provider":"UNSET","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"},
+      {"source_type":"STAGE1_BUILDING_OUTPUT","source_id":"TEMPLATE_STAGE1_OUTPUT","version":"REQUIRES_APPROVAL","provider":"STAGE1","format":"UNSET","required":true,"approval_status":"REQUIRES_APPROVAL"}
+    ],
+    "external_flow_policy":{"policy_type":"DECLARE_CITY_POLICY","include_scope":"UNSET","represent_external_gateway":false,"redistribute_external_flow":false},
+    "normalization_policy":{"policy_type":"FIXED_TARGETS","resident_total_target":1,"job_total_target":1,"basis":"REQUIRES_APPROVAL"},
+    "point_budget":1,
+    "allocation_policy":{"status":"REQUIRES_APPROVAL"},
+    "grid_inclusion_policy":{"policy_type":"REQUIRES_APPROVAL","clip_or_area_weighting":"REQUIRES_APPROVAL"},
+    "zero_marginal_overrides":{},
+    "stage1_dependency":{"source_type":"STAGE1_BUILDING_OUTPUT","requires_certified_manifest":true,"required_attributes":["stable_id","geometry"],"raw_source_reprocessing":"FORBIDDEN"},
+    "osrm_runtime_policy":{"profile":"driving","timeout_seconds":30,"batch_size":1,"concurrency":1,"retry_limit":1,"checkpoint_policy":"RUN_DIRECTORY_CHECKPOINT"}
+  }
 }

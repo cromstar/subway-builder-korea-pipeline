@@ -1,9 +1,31 @@
 {
-  "schema_version": "stage02-commute-profile/v1",
+  "schema_version": "stage02-commute-profile/v2",
   "city_code": "TAE",
   "marginals": {"resident_total": 1095792, "job_total": 1095792, "source_status": "APPROVED_G3_POLICY_LOCK"},
   "nodes": {"base_point_budget": 5000, "optimization": "sqrt_demand"},
   "od": {"external_flow_policy": "EXCLUDE_EXTERNAL_FLOWS", "scope": "INTERNAL_INTERNAL_ONLY", "seed_role": "STRUCTURAL_SEED", "balancing": "IPF_RAS", "zero_marginal_policy": {"140": "JOB_ONLY_ZERO_ORIGIN", "141": "JOB_ONLY_ZERO_ORIGIN", "238": "INACTIVE_ZERO_MARGINAL_EXCLUDE_FROM_ACTIVE_IPF_MATRIX"}},
   "routing": {"execution_policy": "EXISTING_ARTIFACT_OR_MOCK_ONLY", "profile_reference": "environment-provided"},
-  "sources": {"external_source_schema": "schemas/stage02_external_source.schema.json", "availability": "RUNTIME_REQUIRED"}
+  "sources": {"external_source_schema": "schemas/stage02_typed_source_receipt.schema.json", "availability": "RUNTIME_REQUIRED"},
+  "production": {
+    "status": "REQUIRES_APPROVED_RUNTIME_INPUTS",
+    "source_receipts": [
+      {"source_type":"SGIS_RESIDENT_GRID","source_id":"TAE_SGIS_RESIDENT_GRID","version":"REQUIRES_APPROVAL","provider":"SGIS","format":"SGIS_100M_TABLE","required":true,"approval_status":"REQUIRES_APPROVAL","crs":"EPSG:5179","provenance_note":"Approved TAE source receipt required"},
+      {"source_type":"SGIS_EMPLOYMENT_GRID","source_id":"TAE_SGIS_EMPLOYMENT_GRID","version":"REQUIRES_APPROVAL","provider":"SGIS","format":"SGIS_100M_TABLE","required":true,"approval_status":"REQUIRES_APPROVAL","crs":"EPSG:5179","provenance_note":"Approved TAE source receipt required"},
+      {"source_type":"SGIS_GRID_BOUNDARY","source_id":"TAE_SGIS_GRID_BOUNDARY","version":"REQUIRES_APPROVAL","provider":"SGIS","format":"SGIS_GRID_BOUNDARY","required":true,"approval_status":"REQUIRES_APPROVAL","crs":"EPSG:5179","provenance_note":"100m centroid-inside-bbox; no clipping"},
+      {"source_type":"ADMIN_ZONE_BOUNDARY","source_id":"TAE_ADMIN_ZONE_BOUNDARY","version":"REQUIRES_APPROVAL","provider":"SGIS","format":"ADMIN_BOUNDARY","required":true,"approval_status":"REQUIRES_APPROVAL","crs":"EPSG:5179","provenance_note":"Approved KTDB/SGIS zone reconciliation input"},
+      {"source_type":"COMMUTE_OD","source_id":"TAE_KTDB_2023_COMMUTE_OD","version":"REQUIRES_APPROVAL","provider":"KTDB","format":"OD_TABLE","required":true,"approval_status":"REQUIRES_APPROVAL","provenance_note":"Internal-internal approved source"},
+      {"source_type":"COMMUTE_OD_CODEBOOK","source_id":"TAE_KTDB_CODEBOOK","version":"REQUIRES_APPROVAL","provider":"KTDB","format":"CODEBOOK","required":true,"approval_status":"REQUIRES_APPROVAL","provenance_note":"Approved zone codebook"},
+      {"source_type":"STAGE1_BUILDING_OUTPUT","source_id":"TAE_STAGE1_CERTIFIED_BUILDINGS","version":"957f838","provider":"STAGE1","format":"APPROVED_STAGE1_BUILDING_EXPORT","required":true,"approval_status":"REQUIRES_APPROVAL","crs":"EPSG:4326","provenance_note":"Certified Stage 1 output, not raw public/OSM sources"}
+    ],
+    "external_flow_policy": {"policy_type":"INTERNAL_INTERNAL_ONLY","include_scope":"INTERNAL_INTERNAL_ONLY","represent_external_gateway":false,"redistribute_external_flow":false},
+    "normalization_policy": {"policy_type":"FIXED_TARGETS","resident_total_target":1095792,"job_total_target":1095792,"basis":"APPROVED_G3_POLICY_LOCK"},
+    "point_budget": 5000,
+    "allocation_policy": {"primary_match":"STAGE1_BUILDING_GRID_ID","nearby_radius_m":250,"fallback_mode":"GRID_CENTROID_FALLBACK_POINT","weighting_mode":"SUITABILITY_X_STAGE1_AREA_HEIGHT","raw_node_cell_m":200,"merge_strategy":"ZONE_PRESERVING_SQRT_DEMAND_CLUSTER","legacy_evidence":"TAE same-grid, 250m suitable/general fallback, then grid-internal fallback point"},
+    "grid_inclusion_policy": {"policy_type":"CENTROID_INSIDE_BBOX","clip_or_area_weighting":"NOT_USED"},
+    "zero_marginal_overrides": {"140":"JOB_ONLY_ZERO_ORIGIN","141":"JOB_ONLY_ZERO_ORIGIN","238":"INACTIVE_ZERO_MARGINAL"},
+    "protected_pair_policy": {"type":"NONE","approval_status":"APPROVED","provenance_note":"No SEL protected-pair policy inheritance"},
+    "ipf_policy": {"iterations":1000,"tolerance":1e-9},
+    "stage1_dependency": {"source_type":"STAGE1_BUILDING_OUTPUT","requires_certified_manifest":true,"required_attributes":["stable_id","geometry"],"raw_source_reprocessing":"FORBIDDEN"},
+    "osrm_runtime_policy": {"profile":"driving","timeout_seconds":30,"batch_size":64,"concurrency":1,"retry_limit":3,"checkpoint_policy":"RUN_DIRECTORY_CHECKPOINT"}
+  }
 }

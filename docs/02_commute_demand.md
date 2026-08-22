@@ -27,7 +27,78 @@ The compact implementation is dependency-free and operates only on supplied reco
 
 ## Portable adapters and orchestration
 
-`adapters.py` defines the external-data boundary: source-row canonicalization, portable `${SUBWAY_BUILDER_DATA}` template expansion, building input validation and allocation, building-to-node aggregation, deterministic zone assignment and frozen mapping serialization, node weights, and commute-only payload assembly. `orchestrate.py` documents the executable sequence from source adapters through validation. Missing external data raises a portable source/config error; no machine-local path is embedded in Git. `stage02_external_source.schema.json` defines the runtime source-profile fields.
+`adapters.py` defines the external-data boundary: source-row canonicalization, portable `${SUBWAY_BUILDER_DATA}` template expansion, building input validation and allocation, building-to-node aggregation, deterministic zone assignment and frozen mapping serialization, node weights, and commute-only payload assembly. `orchestrate.py` documents the executable sequence from source adapters through validation. Missing external data raises a portable source/config error; no machine-local path is embedded in Git. `stage02_typed_source_receipt.schema.json` defines the P0-B1 receipt metadata contract.
+
+## Typed receipts and future production contract
+
+P0-B1 establishes the production input contract without parsing SGIS or KTDB data. A city profile declares typed receipts for `SGIS_RESIDENT_GRID`, `SGIS_EMPLOYMENT_GRID`, `SGIS_GRID_BOUNDARY`, `ADMIN_ZONE_BOUNDARY`, `COMMUTE_OD`, `COMMUTE_OD_CODEBOOK`, and `STAGE1_BUILDING_OUTPUT`. Source type comes from the receipt, never a filename extension.
+
+Tracked source paths are portable `${SUBWAY_BUILDER_DATA}` references. Approved receipts carry an expected SHA-256; missing or unapproved required receipts raise typed prerequisites such as `MISSING_OD_SOURCE`. Stage 2 consumes the certified Stage 1 building artifact and its manifest, rather than reprocessing Stage 1 raw OSM or public-building sources.
+
+Profiles hold approved external-flow, normalization, point-budget, grid-inclusion, and zero-marginal policies. SEL declares fixed resident/job targets of 9,854,918 and a 15,000 point budget. TAE declares `INTERNAL_INTERNAL_ONLY`, no external gateway or redistribution, fixed targets of 1,095,792, a 5,000 point budget, and its zone exceptions as profile data.
+
+The future interface is `pipeline.stage02_commute.production.run_stage2(profile, stage1_output, source_root, work_root, output_root, runtime_config) -> Stage2Output`. The OSRM endpoint belongs to runtime configuration; the city profile holds routing policy only. SGIS/KTDB parsing, O/D reconciliation, allocation, optimization, routing, demand-data writing, and full orchestration remain later P0-B work.
+
+## P0-B2 raw source adapters and reconciliation
+
+P0-B2 adds receipt-dispatched runtime readers for SGIS resident/employment 100m tables, SGIS grid and administrative boundary vectors, commute O/D tables, and O/D codebooks/crosswalks. The retained SEL SGIS reader preserves the legacy CP949, headerless `year, GRID_CD, item_code, value` form and metric codes; the commute O/D reader preserves UTF-8-SIG header fields, direction, same-zone rows, and raw flow. Vector readers require an explicit CRS and normalize centroids/geometries to WGS84 through the legacy GIS runtime.
+
+`reconcile_grid_admin` uses profile-supplied centroid BBOX inclusion (inclusive edge behavior) and a single deterministic zone covering the centroid. It does not add clipping or area weighting. `reconcile_od_codebook` retains every input O/D row, reports unmatched codes, and emits `INTERNAL_INTERNAL`, `INTERNAL_EXTERNAL`, `EXTERNAL_INTERNAL`, `EXTERNAL_EXTERNAL`, or `UNMATCHED`; it does not execute external-flow policy.
+
+The P0-B3 handoff is `Stage2NormalizedSources`: sorted grid demand records, zones, reconciled O/D records, raw-source metrics, and compact receipt provenance. It contains raw values only—no final normalization, IPF/RAS, integerization, building allocation, point optimization, routing, or demand-data assembly has occurred.
+
+## P0-B3 zone policy and balancing boundary
+
+`balance_zone_demand(Stage2NormalizedSources, profile)` aggregates raw zone marginals, applies the profile normalization targets with the existing deterministic largest-remainder primitive, executes the declared external-flow policy, applies profile-driven zero-marginal states, validates supported seed feasibility, then reuses the existing `ipf_balance` and `integerize_supported` cores. The output is `Stage2BalancedZoneDemand`: final zone marginals, float/integer administrative O/D, active/inactive zones, policy/convergence metrics, provenance, Stage 1 dependency reference, and point budget for P0-B4.
+
+TAE retains only `INTERNAL_INTERNAL` O/D and creates neither a gateway nor redistributed flow. `JOB_ONLY_ZERO_ORIGIN` and inactive zero-marginal handling are profile entries, not zone-number branches. SEL protected pairs are explicit approved input only; their absence is a typed prerequisite rather than an automatically invented set. Same-zone support is retained.
+
+P0-B3 does not allocate residents/jobs to buildings, create or optimize nodes, call OSRM, or write demand data.
+
+## P0-B4 Stage 1 building allocation and nodes
+
+P0-B4 consumes `Stage2BalancedZoneDemand` plus the certified Stage 1
+`buildings.geojson` FeatureCollection and its manifest/hash. It never rereads
+raw OSM or public-building sources. The retained normalized grid lineage is
+carried through the P0-B3 handoff solely to distribute approved zone marginals;
+it is not a raw-source reread.
+
+Resident and job allocations are independently measured. The profile-driven
+legacy strategy uses Stage 1 building grid identity when available, then a
+250m eligible-building search, then the reviewed grid-centroid fallback point.
+Allocation is deterministic, weighted by Stage 1-provided area/height where
+present, and preserves exact grid, zone, and city totals. A no-target condition
+fails explicitly rather than dropping demand.
+
+Allocations aggregate into zone-preserving 200m raw nodes. The city point
+budget is profile policy (SEL 15,000; TAE 5,000). Where merging is required,
+the retained strategy is deterministic zone-preserving
+`sqrt(residents + jobs)` clustering with stable IDs and merge-distance metrics.
+`Stage2DemandNodes` carries optimized nodes and unchanged integer zone O/D to
+P0-B5. P0-B4 performs no node-level O/D decomposition, OSRM call, routing
+batching, or demand-data writing.
+
+P0-A6R corrects the future Stage 1 input boundary: Stage 2 will consume a post-exclusion allocation companion projected from Stage 1's strategy-specific lossless inventory, not renderer `buildings.geojson` and never raw OSM/public sources. SEL supplies approved usage-class/match inputs for SGIS-dependent weights; TAE supplies exact eligibility/suitability/effective-level/repair fields. A flat universal boolean contract is invalid for both strategies.
+
+P0-A6 makes that boundary executable: P0-B4 resolves the manifest-declared
+`stage01-allocation-companion/v1` NDJSON artifact, verifies its SHA, schema,
+record count and signatures, then dispatches by building strategy. SEL requires
+its legacy footprint/class-factor/confidence inputs—not invented universal
+booleans. TAE requires its exact eligibility, resident/job fields and repair
+provenance. Landuse remains provenance-only. Missing or invalid companions fail
+explicitly; renderer and raw-source fallbacks are prohibited. This is only the
+P0-B4 compatibility boundary; it does not execute a full allocation run.
+
+## P0-B5 node O/D and routing runtime
+
+P0-B5 consumes only final P0-B4 nodes and P0-B3 integer zone O/D. It uses
+deterministic largest-remainder node splits and stable pair matching to retain
+every zone pair and every node resident/job marginal exactly. Same-zone and
+self-node pairs remain records; self-node routes are zero distance/duration.
+OSRM requests use the declared runtime configuration, bounded synchronous
+execution, configurable timeout/retry, canonical checkpoint signatures and
+atomic resume writes. It records flow-weighted route metrics for P0-B6 but does
+not assemble final demand data.
 
 ## City profiles
 
