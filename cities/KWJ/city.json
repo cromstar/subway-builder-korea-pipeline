@@ -1,0 +1,9 @@
+{
+  "schema_version": "stage00-city-config/v1",
+  "lifecycle": {"status": "PRE_PUBLICATION"},
+  "identity": {"code": "KWJ", "name": "Gwangju (광주)", "country": "KR", "canonical_version": "0.0.0"},
+  "spatial": {"bbox": [126.6775453, 34.9661749, 127.0088361, 35.3415067], "thumbnail_bbox": [126.6775453, 34.9661749, 127.0088361, 35.3415067], "initial_view": {"longitude": 126.9111702, "latitude": 35.1557858, "zoom": 10, "bearing": 0, "pitch": 0}},
+  "map": {"has_foundation_tiles": true, "has_ocean_depth": true},
+  "demand": {"status": "PENDING_STAGE2", "population_target": null, "base_point_budget": 5000, "population_group_max_observed_final": null, "final_payload_point_count": null},
+  "sources": {"metadata_file": "sources.json", "canonical_package_template": "${SUBWAY_BUILDER_DATA}/canonical/KWJ/0.0.0/KWJ-v0.0.0.zip"}
+}
