@@ -125,3 +125,20 @@ solved by this contract.
 Surface railway-station building removal is `MANUAL_REQUIRED`: a creator loads the building layer in QGIS, visually selects surface-station buildings, saves the selection as a separate file, removes those features from the working building dataset, regenerates/merges PMTiles, then performs the manual visual smoke test. `apply_feature_exclusions` may apply that creator-provided selection file but never decides or reconstructs a selection. The historical TAE count of 106 is informational only; no SEL removal is inferred.
 
 Run `python -m pipeline.stage01_base_map.validate --city <SEL|TAE> --pmtiles <read-only file>`. Manual confirmation remains required for map load, label legibility, building/water/park rendering, removal visibility, and initial view. Full rebuilds and runtime/Railyard changes require separate approval.
+
+## Lossless allocation inventory (P0-A6R)
+
+Stage 1 now has a strategy-specific internal `stage01-lossless-allocation-inventory/v1` after matching/enrichment and before its lean renderer projection. It is the authoritative input for the future P0-A6 allocation companion; `layers/buildings.geojson` remains renderer-facing and must never be reverse-engineered into an allocation model.
+
+`OSM_PRIMARY` retains the SEL-approved metric footprint, usage class/match source, and class/confidence inputs for later SGIS-cell-dependent weights. It does not synthesize universal eligibility or resident/job suitability booleans. `PUBLIC_PRIMARY_OSM_SUPPLEMENT` retains the TAE RC3 metric area, eligibility, suitability, effective levels, usable floor area and contextual workplace repair result/policy. Raw landuse is derivation provenance, not a universal allocation column. Legacy usage-area context is explicit preparation input. Creator exclusions are applied before final inventory, renderer, and foundation projections. Companion artifact packaging is P0-A6 work.
+
+## Allocation companion (P0-A6)
+
+P0-A6 serializes the final approved lossless inventory as deterministic
+`layers/allocation_buildings.ndjson` (`stage01-allocation-companion/v1`). It is
+a lossless strategy-specific projection, not an extension of the renderer
+GeoJSON and not a raw-source reread. The Stage 1 manifest records its relative
+path, SHA-256, record count, strategy, authoritative-inventory signature and
+stable-ID-set signature. Current historical canonical ZIP packages predate this
+additive artifact and therefore report it as not present. Stage 2 allocation
+must resolve this manifest entry and may not fall back to renderer fields.

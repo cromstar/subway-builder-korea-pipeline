@@ -51,6 +51,8 @@ The P0-B3 handoff is `Stage2NormalizedSources`: sorted grid demand records, zone
 
 `balance_zone_demand(Stage2NormalizedSources, profile)` aggregates raw zone marginals, applies the profile normalization targets with the existing deterministic largest-remainder primitive, executes the declared external-flow policy, applies profile-driven zero-marginal states, validates supported seed feasibility, then reuses the existing `ipf_balance` and `integerize_supported` cores. The output is `Stage2BalancedZoneDemand`: final zone marginals, float/integer administrative O/D, active/inactive zones, policy/convergence metrics, provenance, Stage 1 dependency reference, and point budget for P0-B4.
 
+`EMPLOYMENT_TOTAL_AS_COMMON_TARGET` is the common pre-special-demand base policy: the actual SGIS employment total is preserved as the common marginal target, and the resident spatial distribution is proportionally rescaled to that total with deterministic largest-remainder rounding. Special demand is additive only after this base-demand stage. This policy is profile data, never city-name branching.
+
 TAE retains only `INTERNAL_INTERNAL` O/D and creates neither a gateway nor redistributed flow. `JOB_ONLY_ZERO_ORIGIN` and inactive zero-marginal handling are profile entries, not zone-number branches. SEL protected pairs are explicit approved input only; their absence is a typed prerequisite rather than an automatically invented set. Same-zone support is retained.
 
 P0-B3 does not allocate residents/jobs to buildings, create or optimize nodes, call OSRM, or write demand data.
@@ -100,6 +102,15 @@ execution, configurable timeout/retry, canonical checkpoint signatures and
 atomic resume writes. It records flow-weighted route metrics for P0-B6 but does
 not assemble final demand data.
 
+## Game-facing population groups
+
+The Stage 2 point budget limits unique spatial points, not population records.
+After a node O/D record has a successful route, the deterministic final writer
+splits its flow into same-origin/same-destination population groups. The
+recommended writer cap is 200 and the release hard maximum is 400; requests
+above 400 fail validation. This sharding neither creates spatial points nor
+changes node, zone, or O/D totals.
+
 ## City profiles
 
 `cities/<CITY>/commute.json` holds city-specific totals, base-point budget, O/D scope, and zero-zone policy. No `if city == ...` branch is permitted in common behavior.
@@ -116,4 +127,45 @@ Stage 2 approval freezes approved O/D scope, marginals, crosswalk policy, and no
 
 ## Provenance and limitations
 
-The SEL contract was extracted from final representative seed, IPF, integerization, and node-disaggregation summaries. The TAE contract was extracted from the approved G3 policy lock and canonical v0.2.1 configuration. Existing routed artifacts may be analyzed read-only. Full routing remains `NOT_RUN` pending separate approval.
+The SEL contract was extracted from final representative seed, IPF, integerization, and node-disaggregation summaries. The TAE contract was extracted from the approved G3 policy lock and canonical v0.2.1 configuration. City production routing remains a runtime-gated operation; KWJ is the certified fresh-city source-to-staged-payload example.
+
+## Certified fresh-city runtime contracts
+
+The typed receipt base set is resident grid, employment grid, grid boundary,
+administrative boundary, commute O/D, codebook, and Stage 1 building output.
+Two conditional spatial receipts extend that base only when declared policy
+requires them: `KTDB_ZONE_CENTROID` and `KTDB_ZONE_ALLOCATION_GEOMETRY`.
+Multi-member SGIS receipts retain ordered member hashes and reject duplicate
+grid keys.
+
+`SOURCE_SCOPE` and `MAP_SCOPE` are distinct. A detailed KTDB zone is not
+map-internal merely because it is source scope 1. Map scope uses the best
+authoritative evidence in this order: official zone polygon, official zone
+centroid, then fail closed. A polygon intersecting the city bbox may retain
+observed KTDB support, while only selected in-bbox SGIS grids contribute
+resident and employment marginals. Scope-2 aggregate zones remain external.
+Exact hierarchy matching is allowed only when declared by the official source
+contract; names are never a fallback spatial join.
+
+For a complete official O/D matrix, an explicitly present zero-valued
+internal cell is an eligible modeled zero, not automatically a structural
+zero. Positive cells remain the primary seed. A tiny declared floor may close
+support only for retained internal pairs with positive required marginals;
+missing, invalid, excluded, and external pairs remain structural zeros.
+
+The B5 checkpoint is identity-bound to node, O/D, and routing configuration
+signatures. Results append to a durable journal, fsync at the declared batch
+boundary, and compact deterministically to an atomic full snapshot. Resume
+rejects mismatched identity and cannot silently reuse another city’s routes.
+
+## Fresh-city certification workflow
+
+1. Validate Stage 0 config and typed receipts.
+2. Run Stage 1 from raw sources; validate its manifest, inventory, and
+   allocation companion.
+3. Construct Stage 2 runtime, run B2 reconciliation, then B3 balancing and
+   B4 node allocation with exact conservation.
+4. Build a city-specific OSRM graph from certified OSM lineage using the
+   declared profile and buffered extraction convention; record graph hashes.
+5. Run B5 with a local runtime endpoint and write only a staged final payload
+   until publication is approved.
