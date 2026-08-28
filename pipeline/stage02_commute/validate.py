@@ -41,7 +41,10 @@ def validate_commute_profile(data: object, expected_city: str | None = None) -> 
     return {"status":"PASS" if not errors else "FAIL", "errors":errors, "validator":"stage02-commute-profile/v2"}
 
 def main(argv: list[str] | None = None) -> int:
-    parser=argparse.ArgumentParser(); parser.add_argument("--city", required=True, choices=("SEL","TAE")); parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2]); args=parser.parse_args(argv)
-    result=validate_commute_profile(json.loads((args.repo_root/"cities"/args.city/"commute.json").read_text()), args.city)
+    parser=argparse.ArgumentParser(); parser.add_argument("--city", required=True); parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2]); args=parser.parse_args(argv)
+    profile_path = args.repo_root / "cities" / args.city / "commute.json"
+    if not profile_path.is_file():
+        print(json.dumps({"status":"FAIL","errors":["required commute profile is missing"]}, ensure_ascii=False, sort_keys=True)); return 1
+    result=validate_commute_profile(json.loads(profile_path.read_text()), args.city)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True)); return 0 if result["status"] == "PASS" else 1
 if __name__ == "__main__": raise SystemExit(main())

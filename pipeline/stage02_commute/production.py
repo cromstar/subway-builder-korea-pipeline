@@ -11,7 +11,7 @@ import tempfile
 from typing import Mapping
 from .contracts import OSRMRuntimeConfig, Stage1OutputReference, Stage2Output, Stage2SourceType, preflight_required_receipts, validate_osrm_runtime, validate_profile_contract
 from .handoffs import compose_stage2
-from .sources import RAW_RUNTIME_SOURCE_TYPES, Stage2SourceRuntime
+from .sources import Stage2SourceRuntime, required_runtime_source_types
 from .final_output import write_demand_data, validate_demand_data
 from .manifest import load_stage2_manifest, write_stage2_manifest
 
@@ -28,7 +28,7 @@ def run_stage2(*, profile: Mapping, stage1_output: Stage1OutputReference, source
     if source_runtime is None and b2_kwargs is None: raise ValueError("MISSING_STAGE2_B2_RUNTIME_CONTEXT")
     if source_runtime is not None and b2_kwargs is not None: raise ValueError("EXACTLY_ONE_STAGE2_B2_INPUT_BOUNDARY_REQUIRED")
     if source_runtime is not None and source_runtime.data_root != source_root: raise ValueError("STAGE2_SOURCE_ROOT_CONTEXT_MISMATCH")
-    missing = preflight_required_receipts(profile, runtime_receipts=source_runtime.receipts, source_types=RAW_RUNTIME_SOURCE_TYPES) if source_runtime is not None else preflight_required_receipts(profile)
+    missing = preflight_required_receipts(profile, runtime_receipts=source_runtime.receipts, source_types=required_runtime_source_types(source_runtime.receipts)) if source_runtime is not None else preflight_required_receipts(profile)
     if missing: raise ValueError(missing[0])
     validate_osrm_runtime(runtime_config)
     return compose_stage2(b2_runtime=source_runtime,b2_kwargs=b2_kwargs,profile=profile,stage1=stage1_output,config=runtime_config,checkpoint=work_root / "routing_checkpoint.json",transport=routing_transport,routing_mode=routing_mode)

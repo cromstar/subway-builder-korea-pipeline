@@ -20,6 +20,8 @@ class Stage2SourceType(str, Enum):
     ADMIN_ZONE_BOUNDARY = "ADMIN_ZONE_BOUNDARY"
     COMMUTE_OD = "COMMUTE_OD"
     COMMUTE_OD_CODEBOOK = "COMMUTE_OD_CODEBOOK"
+    KTDB_ZONE_CENTROID = "KTDB_ZONE_CENTROID"
+    KTDB_ZONE_ALLOCATION_GEOMETRY = "KTDB_ZONE_ALLOCATION_GEOMETRY"
     STAGE1_BUILDING_OUTPUT = "STAGE1_BUILDING_OUTPUT"
 
 
@@ -30,6 +32,8 @@ PREREQUISITE_BY_TYPE = {
     Stage2SourceType.ADMIN_ZONE_BOUNDARY: "MISSING_ADMIN_BOUNDARY",
     Stage2SourceType.COMMUTE_OD: "MISSING_OD_SOURCE",
     Stage2SourceType.COMMUTE_OD_CODEBOOK: "MISSING_OD_CODEBOOK",
+    Stage2SourceType.KTDB_ZONE_CENTROID: "MISSING_KTDB_ZONE_CENTROID_SOURCE",
+    Stage2SourceType.KTDB_ZONE_ALLOCATION_GEOMETRY: "MISSING_KTDB_ZONE_ALLOCATION_GEOMETRY_SOURCE",
     Stage2SourceType.STAGE1_BUILDING_OUTPUT: "MISSING_STAGE1_OUTPUT",
 }
 APPROVAL_STATES = {"APPROVED", "CANDIDATE", "REFERENCE_ONLY", "MISSING", "REQUIRES_APPROVAL"}
@@ -48,6 +52,7 @@ class TypedSourceReceipt:
     expected_sha256: str | None = None
     crs: str | None = None
     provenance_note: str | None = None
+    parser_options: Mapping[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -86,7 +91,7 @@ def receipt_from_mapping(value: Mapping) -> TypedSourceReceipt:
             version=value["version"], provider=value["provider"], format=value["format"],
             required=value["required"], approval_status=value["approval_status"],
             path_template=value.get("path_template"), expected_sha256=value.get("expected_sha256"),
-            crs=value.get("crs"), provenance_note=value.get("provenance_note"),
+            crs=value.get("crs"), provenance_note=value.get("provenance_note"), parser_options=value.get("parser_options"),
         )
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError("INVALID_STAGE2_TYPED_SOURCE_RECEIPT") from error
@@ -103,6 +108,8 @@ def validate_typed_receipt(receipt: TypedSourceReceipt) -> None:
         raise ValueError("STAGE2_SOURCE_PATH_MUST_BE_PORTABLE")
     if receipt.expected_sha256 is not None and (not isinstance(receipt.expected_sha256, str) or len(receipt.expected_sha256) != 64 or any(char not in "0123456789abcdef" for char in receipt.expected_sha256)):
         raise ValueError("INVALID_STAGE2_SOURCE_SHA256")
+    if receipt.parser_options is not None and not isinstance(receipt.parser_options, Mapping):
+        raise ValueError("INVALID_STAGE2_SOURCE_PARSER_OPTIONS")
     if receipt.approval_status == "APPROVED" and (receipt.path_template is None or receipt.expected_sha256 is None):
         raise ValueError("APPROVED_STAGE2_RECEIPT_REQUIRES_PATH_AND_SHA256")
 
@@ -120,11 +127,12 @@ def validate_profile_contract(profile: Mapping) -> dict:
             except ValueError as error: errors.append(str(error))
         types = {item.source_type for item in parsed}
         if len(types) != len(parsed): errors.append("duplicate Stage 2 source type")
-        if types != set(Stage2SourceType): errors.append("all required Stage 2 source types must be declared")
+        base_types = set(Stage2SourceType) - {Stage2SourceType.KTDB_ZONE_CENTROID, Stage2SourceType.KTDB_ZONE_ALLOCATION_GEOMETRY}
+        if not base_types <= types or not types <= set(Stage2SourceType): errors.append("all required Stage 2 source types must be declared")
     external = production.get("external_flow_policy", {})
     if not isinstance(external, dict) or not isinstance(external.get("policy_type"), str) or not isinstance(external.get("represent_external_gateway"), bool) or not isinstance(external.get("redistribute_external_flow"), bool): errors.append("invalid external-flow policy")
     normalization = production.get("normalization_policy", {})
-    if not isinstance(normalization, dict) or normalization.get("policy_type") not in {"FIXED_TARGETS", "NORMALIZE_TO_JOB_TOTAL", "PRESERVE_SOURCE_TOTALS"}: errors.append("invalid normalization policy")
+    if not isinstance(normalization, dict) or normalization.get("policy_type") not in {"FIXED_TARGETS", "NORMALIZE_TO_JOB_TOTAL", "EMPLOYMENT_TOTAL_AS_COMMON_TARGET", "PRESERVE_SOURCE_TOTALS"}: errors.append("invalid normalization policy")
     if not isinstance(production.get("point_budget"), int) or production["point_budget"] <= 0: errors.append("positive point_budget required")
     allocation = production.get("allocation_policy")
     if profile.get("city_code") == "TEMPLATE":
