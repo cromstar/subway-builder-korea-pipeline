@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import json
+import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
@@ -28,6 +30,7 @@ class SourceReceipt:
     receipt_id: str
     source_crs: str
     path_template: str | None = None
+    parser_options: Mapping[str, Any] | None = None
 
     @classmethod
     def from_declaration(cls, declaration: Mapping[str, Any]) -> "SourceReceipt":
@@ -36,6 +39,7 @@ class SourceReceipt:
             receipt_id=str(declaration["receipt_id"]),
             source_crs=str(declaration["source_crs"]),
             path_template=declaration.get("path_template"),
+            parser_options=declaration.get("parser_options"),
         )
 
 
@@ -111,6 +115,30 @@ def normalize_osm_buildings(
     )
 
 
+def iter_normalized_osm_buildings(
+    features: Iterable[Mapping[str, Any]], *, source: SourceReceipt, bbox: BBox,
+    transform: CoordinateTransformer | None = None, geometry_repair: GeometryRepair | None = None,
+) -> Iterable[NormalizedBuilding]:
+    """Yield OSM normalized records without retaining a city-wide tuple.
+
+    The normalizer remains the single source of validation semantics.  A
+    one-feature adapter invocation deliberately trades a small amount of CPU
+    for bounded source composition memory in the production public-primary
+    strategy; no feature is silently skipped beyond established normalization
+    rejection rules.
+    """
+    if source.role != OSM_ROLE:
+        raise ValueError(f"OSM adapter requires {OSM_ROLE} receipt")
+    _validate_source_crs(source, transform)
+    for feature in features:
+        result = _normalize_features(
+            (feature,), source=source, bbox=bbox, source_kind="OSM", require_building_tag=True,
+            field_map={"height": "height", "levels": ("building:levels", "levels"), "type": "building", "name": "name"},
+            transform=transform, geometry_repair=geometry_repair,
+        )
+        yield from result.records
+
+
 def normalize_public_buildings(
     features: Iterable[Mapping[str, Any]], *, source: SourceReceipt, bbox: BBox,
     transform: CoordinateTransformer | None = None, geometry_repair: GeometryRepair | None = None,
@@ -131,6 +159,75 @@ def normalize_public_buildings(
                    "type": ("A8", "public_use_code"), "name": ("A24", "public_name")},
         transform=transform, geometry_repair=geometry_repair,
     )
+
+
+def iter_normalized_public_buildings(
+    features: Iterable[Mapping[str, Any]], *, source: SourceReceipt, bbox: BBox,
+    transform: CoordinateTransformer | None = None, geometry_repair: GeometryRepair | None = None,
+) -> Iterable[NormalizedBuilding]:
+    """Yield validated public records without first constructing an AdapterResult tuple."""
+    if source.role != PUBLIC_ROLE:
+        raise ValueError(f"public adapter requires {PUBLIC_ROLE} receipt")
+    _validate_source_crs(source, transform)
+    for feature in features:
+        result = _normalize_features(
+            (feature,), source=source, bbox=bbox, source_kind="PUBLIC", require_building_tag=False,
+            field_map={"height": ("A16", "public_height"), "levels": ("A26", "public_levels"),
+                       "type": ("A8", "public_use_code"), "name": ("A24", "public_name")},
+            transform=transform, geometry_repair=geometry_repair,
+        )
+        yield from result.records
+
+
+def load_public_shapefile_zip(source: Path, *, receipt: SourceReceipt, bbox: BBox) -> Iterable[dict[str, Any]]:
+    """Read an explicitly selected public-building shapefile from a ZIP.
+
+    This is deliberately source-format driven: a receipt must declare the
+    selected ``member``; archives with multiple layers never choose one by
+    accident.  GeoPandas is a production GIS runtime dependency, loaded only
+    when this adapter is selected.
+    """
+    if receipt.role != PUBLIC_ROLE:
+        raise ValueError(f"public adapter requires {PUBLIC_ROLE} receipt")
+    options = receipt.parser_options or {}
+    member = options.get("member")
+    if not isinstance(member, str) or not member.lower().endswith(".shp") or member.startswith(("/", "\\")) or ".." in member.split("/"):
+        raise ValueError("PUBLIC_SHAPEFILE_MEMBER_REQUIRED")
+    def iterator() -> Iterable[dict[str, Any]]:
+        try:
+            archive = zipfile.ZipFile(source)
+        except zipfile.BadZipFile as error:
+            raise ValueError("INVALID_PUBLIC_SHAPEFILE_ARCHIVE") from error
+        with archive:
+            names = set(archive.namelist()); stem = member[:-4]
+            required = [stem + suffix for suffix in (".shp", ".shx", ".dbf")]
+            if not all(name in names for name in required):
+                raise ValueError("PUBLIC_SHAPEFILE_SIDECAR_MISSING")
+            native_bbox = bbox
+            if receipt.source_crs != NORMALIZED_CRS:
+                try:
+                    from pyproj import Transformer
+                except ImportError as error:
+                    raise RuntimeError("STAGE1_GEOSPATIAL_RUNTIME_REQUIRED") from error
+                transformer = Transformer.from_crs(NORMALIZED_CRS, receipt.source_crs, always_xy=True)
+                points = [transformer.transform(x, y) for x in (bbox[0], bbox[2]) for y in (bbox[1], bbox[3])]
+                native_bbox = (min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points))
+            try:
+                import fiona
+            except ImportError as error:
+                raise RuntimeError("STAGE1_GEOSPATIAL_RUNTIME_REQUIRED") from error
+            archive_uri = f"zip://{source}!{member}"
+            required_fields = ("A1", "A8", "A16", "A24", "A26")
+            with fiona.open(archive_uri, include_fields=required_fields) as layer:
+                if not layer.crs: raise ValueError("PUBLIC_SHAPEFILE_CRS_MISSING")
+                for feature in layer.filter(bbox=native_bbox):
+                    geometry = feature.get("geometry")
+                    if geometry is None: continue
+                    properties = feature.get("properties") or {}
+                    yield {"type": "Feature", "id": str(feature.get("id", "")),
+                           "properties": {name: properties.get(name) for name in required_fields if name in properties},
+                           "geometry": geometry}
+    return iterator()
 
 
 def _normalize_features(

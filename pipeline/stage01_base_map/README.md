@@ -51,6 +51,10 @@ manifest records bbox, profile/strategy, source/mapping/override provenance,
 height policy, output hashes, and validation status. Full production
 certification remains pending P0-A5 recertification.
 
+## P0-A6R internal allocation contract
+
+`allocation_inventory.py` provides the lossless internal allocation inventory; it is not a renderer artifact. SEL's OSM-primary usage-class inputs are not converted into fake universal suitability booleans. TAE's public-primary inventory retains its exact eligibility, suitability, effective-level and repair fields. An approved legacy usage-area context is explicit preparation input. P0-A6 will project the post-exclusion inventory into a companion artifact for Stage 2.
+
 At runtime, an `OSM_PBF` receipt is dispatched explicitly to the retained
 `osmium tags-filter`/`osmium export` adapter; JSON readers are used only for
 declared JSON feature inputs. A creator label override is an approved

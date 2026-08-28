@@ -1,7 +1,7 @@
 import unittest
 
 from pipeline.stage01_base_map.buildings import SourceReceipt, normalize_osm_buildings, normalize_public_buildings
-from pipeline.stage01_base_map.matching import TAE_RC2_LEGACY_POLICY, merge_building_sources
+from pipeline.stage01_base_map.matching import TAE_RC2_LEGACY_POLICY, merge_building_sources, merge_public_primary_partitioned
 from pipeline.stage01_base_map.strategies import BuildingStrategy
 
 
@@ -82,6 +82,36 @@ def public(identifier, geometry, integrated=None, **fields):
 class Stage1MatchingTests(unittest.TestCase):
     def merge(self, public_records, osm_records):
         return merge_building_sources(strategy=BuildingStrategy.PUBLIC_PRIMARY_OSM_SUPPLEMENT, public_records=public_records, osm_records=osm_records, geometry_ops=OPS, policy=TAE_RC2_LEGACY_POLICY)
+
+    def partitioned(self, public_records, osm_records):
+        return merge_public_primary_partitioned(public_records=public_records, osm_records=osm_records, geometry_ops=OPS, policy=TAE_RC2_LEGACY_POLICY)
+
+    def test_partitioned_composition_matches_full_reference(self):
+        public_records = [
+            public("p2", box(0, 0, 11, 10), "B", A16="5", A8="PUBLIC"),
+            public("p1", box(0, 0, 10, 10), "A", A16="10", A8="PUBLIC"),
+            public("p3", box(30, 30, 32, 32), "C"),
+        ]
+        osm_records = [
+            osm("o3", box(50, 50, 51, 51), name="unmatched"),
+            osm("o1", box(1, 1, 9, 9), name="winner"),
+            osm("o2", box(10.5, 0, 12, 2)),
+        ]
+        reference = self.merge(public_records, osm_records)
+        bounded = self.partitioned(iter(public_records), iter(osm_records))
+        self.assertEqual([item.as_dict() for item in bounded.records], [item.as_dict() for item in reference.records])
+        self.assertEqual([item.__dict__ for item in bounded.audits], [item.__dict__ for item in reference.audits])
+        self.assertEqual(bounded.metrics, reference.metrics)
+
+    def test_partitioned_composition_consumes_osm_iteratively(self):
+        seen = []
+        def source():
+            for identifier in ("o1", "o2"):
+                seen.append(identifier)
+                yield osm(identifier, box(10 if identifier == "o1" else 20, 0, 11 if identifier == "o1" else 21, 1))
+        result = self.partitioned([public("p1", box(0, 0, 1, 1), "A")], source())
+        self.assertEqual(seen, ["o1", "o2"])
+        self.assertEqual(result.metrics["osm_input_count"], 2)
 
     def test_one_to_one_match_uses_legacy_intersection_policy(self):
         result = self.merge([public("p1", box(0, 0, 10, 10), "A", A16="10", A26="3", A8="public")], [osm("o1", box(0, 0, 10, 10), name="OSM name")])

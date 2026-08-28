@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from pipeline.stage01_base_map.height import HeightPolicy, SEL_FIXED_10M_HEIGHT_POLICY, TAE_RC2_HEIGHT_POLICY, finalize_heights
+from pipeline.stage01_base_map.allocation_inventory import AllocationPreparationContext, AllocationUsageFeature
 from pipeline.stage01_base_map.foundations import TAE_LEGACY_FOUNDATION_POLICY
 from pipeline.stage01_base_map.labels import apply_bilingual_mapping, apply_label_override, load_approved_bilingual_mapping, load_approved_label_override, normalize_labels, route_canonical_label_layers
 from pipeline.stage01_base_map.manifest import validate_stage1_manifest
@@ -39,11 +40,15 @@ class PbfFixtureOps:
     def area(self, geometry):
         x1, y1, x2, y2 = self._bounds(geometry); return (x2 - x1) * (y2 - y1)
 
+    def metric_area(self, geometry): return self.area(geometry)
+
     def intersection_area(self, left, right):
         a, b = self._bounds(left), self._bounds(right); return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
 
     def point_on_surface(self, geometry):
         x1, y1, x2, y2 = self._bounds(geometry); return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+    def metric_point_on_surface(self, geometry): return self.point_on_surface(geometry)
 
     def covers_point(self, geometry, point):
         x1, y1, x2, y2 = self._bounds(geometry); return x1 <= point[0] <= x2 and y1 <= point[1] <= y2
@@ -148,6 +153,13 @@ class Stage1ProductionContractsTests(unittest.TestCase):
             self.assertEqual((result.lineage["source_type"], result.lineage["adapter"]), ("OSM_PBF", "osmium_tags_filter_export"))
             self.assertTrue(any(item.get("properties", {}).get("building") == "yes" for item in result.features))
 
+    def test_binary_osm_pbf_bbox_first_adapter_preserves_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); pbf = self._write_tiny_pbf(root)
+            result = load_osm_pbf_buildings(pbf, workdir=root / "work", bbox=(-1, -1, 2, 2))
+            self.assertEqual(result.lineage["adapter"], "osmium_bbox_extract_tags_filter_export")
+            self.assertTrue(any(item.get("properties", {}).get("building") == "yes" for item in result.features))
+
     def test_approved_label_override_preserves_all_canonical_routes(self):
         geometry = {"type": "Point", "coordinates": [0, 0]}
         with tempfile.TemporaryDirectory() as directory:
@@ -232,6 +244,8 @@ class Stage1ProductionContractsTests(unittest.TestCase):
             calls = []
             def executor(command, workdir):
                 calls.append(command); Path(command[-1] if command[0] == "pmtiles" else command[2]).write_bytes(b"fixture")
-            output = run_stage1(profile=profile, city_config={"spatial": {"bbox": [-1, -1, 2, 2]}}, data_root=root, run_directory=root / "run", osm_source=osm_source, public_source=root / "public.json", road_source=root / "roads.json", water_source=root / "water.json", park_source=root / "parks.json", label_source=root / "labels.json", geometry_ops=PbfFixtureOps(), matching_policy=TAE_RC2_LEGACY_POLICY, height_policy=TAE_RC2_HEIGHT_POLICY, foundation_policy=TAE_LEGACY_FOUNDATION_POLICY, bilingual_mapping=mapping, building_exclusion=exclusion, executor=executor, validator=lambda _: {"status": "PASS"}, transform=lambda x, y, *_: (x, y))
+            metric_ops = PbfFixtureOps()
+            output = run_stage1(profile=profile, city_config={"spatial": {"bbox": [-1, -1, 2, 2]}}, data_root=root, run_directory=root / "run", osm_source=osm_source, public_source=root / "public.json", road_source=root / "roads.json", water_source=root / "water.json", park_source=root / "parks.json", label_source=root / "labels.json", geometry_ops=metric_ops, matching_policy=TAE_RC2_LEGACY_POLICY, height_policy=TAE_RC2_HEIGHT_POLICY, foundation_policy=TAE_LEGACY_FOUNDATION_POLICY, bilingual_mapping=mapping, building_exclusion=exclusion, executor=executor, validator=lambda _: {"status": "PASS"}, transform=lambda x, y, *_: (x, y), allocation_context=AllocationPreparationContext((AllocationUsageFeature(geometry, {"amenity": "school"}),)), allocation_geometry_ops=metric_ops)
             manifest = json.loads(output.manifest.read_text())
             self.assertEqual((len(calls), manifest["building_strategy"], manifest["source_lineage"]["osm"]["source_type"], manifest["metrics"]["matched_pair_count"]), (4, "PUBLIC_PRIMARY_OSM_SUPPLEMENT", "OSM_PBF", 1))
+            self.assertEqual((output.allocation_inventory.metrics["excluded_count"], output.allocation_inventory.metrics["final_approved"]), (1, True))

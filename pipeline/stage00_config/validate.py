@@ -46,9 +46,15 @@ def validate_city_config(data: object, sources: object | None = None, manifest: 
     errors: list[dict] = []
     if not isinstance(data, dict):
         return {"status": "FAIL", "errors": [{"field": "$", "message": "must be object"}]}
-    _allowed(data, {"schema_version", "identity", "spatial", "map", "demand", "sources"}, errors, "")
+    _allowed(data, {"schema_version", "lifecycle", "identity", "spatial", "map", "demand", "sources"}, errors, "")
     if data.get("schema_version") != "stage00-city-config/v1":
         _error(errors, "schema_version", "must be stage00-city-config/v1")
+
+    lifecycle = data.get("lifecycle", {"status": "PUBLISHED"})
+    if not isinstance(lifecycle, dict) or set(lifecycle) != {"status"} or lifecycle.get("status") not in {"PUBLISHED", "PRE_PUBLICATION"}:
+        _error(errors, "lifecycle", "must declare PUBLISHED or PRE_PUBLICATION")
+        lifecycle = {"status": "PUBLISHED"}
+    pre_publication = lifecycle["status"] == "PRE_PUBLICATION"
 
     identity = data.get("identity")
     if not isinstance(identity, dict):
@@ -110,10 +116,20 @@ def validate_city_config(data: object, sources: object | None = None, manifest: 
         _error(errors, "demand", "must be object")
         demand = {}
     else:
-        _allowed(demand, {"population_target", "base_point_budget", "population_group_max_observed_final", "final_payload_point_count"}, errors, "demand")
-    for field in ("population_target", "base_point_budget", "population_group_max_observed_final", "final_payload_point_count"):
-        if not isinstance(demand.get(field), int) or isinstance(demand.get(field), bool) or demand[field] <= 0:
-            _error(errors, f"demand.{field}", "must be a positive integer")
+        _allowed(demand, {"status", "population_target", "base_point_budget", "population_group_max_observed_final", "final_payload_point_count"}, errors, "demand")
+    if pre_publication:
+        _allowed(demand, {"status", "population_target", "base_point_budget", "population_group_max_observed_final", "final_payload_point_count"}, errors, "demand")
+        if demand.get("status") != "PENDING_STAGE2":
+            _error(errors, "demand.status", "pre-publication city must declare PENDING_STAGE2")
+        if not isinstance(demand.get("base_point_budget"), int) or isinstance(demand.get("base_point_budget"), bool) or demand["base_point_budget"] <= 0:
+            _error(errors, "demand.base_point_budget", "must be a positive integer")
+        for field in ("population_target", "population_group_max_observed_final", "final_payload_point_count"):
+            if demand.get(field) is not None:
+                _error(errors, f"demand.{field}", "must remain null until Stage 2 publication")
+    else:
+        for field in ("population_target", "base_point_budget", "population_group_max_observed_final", "final_payload_point_count"):
+            if not isinstance(demand.get(field), int) or isinstance(demand.get(field), bool) or demand[field] <= 0:
+                _error(errors, f"demand.{field}", "must be a positive integer")
 
     source_ref = data.get("sources")
     if not isinstance(source_ref, dict):
@@ -132,14 +148,29 @@ def validate_city_config(data: object, sources: object | None = None, manifest: 
             _error(errors, "sources.json.schema_version", "must be stage00-city-sources/v1")
         if sources.get("city_code") != code:
             _error(errors, "sources.json.city_code", "must match identity.code")
-        if sources.get("source_metadata_status") != "INFORMATIONAL_TBD":
-            _error(errors, "sources.json.source_metadata_status", "must preserve unknown source metadata as INFORMATIONAL_TBD")
-        if sources.get("sources") != []:
-            _error(errors, "sources.json.sources", "must not assert unverified source records")
+        source_status = sources.get("source_metadata_status")
+        source_records = sources.get("sources")
+        if source_status == "INFORMATIONAL_TBD":
+            if source_records != []:
+                _error(errors, "sources.json.sources", "must not assert unverified source records")
+        elif source_status == "VERIFIED_RUNTIME_SOURCES":
+            if not isinstance(source_records, list) or not source_records:
+                _error(errors, "sources.json.sources", "verified runtime sources require non-empty records")
+            else:
+                for index, row in enumerate(source_records):
+                    if not isinstance(row, dict) or not {"role", "source_id", "reference", "sha256"} <= set(row):
+                        _error(errors, f"sources.json.sources[{index}]", "verified source requires role, source_id, reference, and sha256")
+                    elif not all(isinstance(row[key], str) and row[key] for key in ("role", "source_id", "reference", "sha256")) or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]):
+                        _error(errors, f"sources.json.sources[{index}]", "invalid verified source record")
+        else:
+            _error(errors, "sources.json.source_metadata_status", "must be INFORMATIONAL_TBD or VERIFIED_RUNTIME_SOURCES")
     else:
         _error(errors, "sources.json", "required source metadata file is missing or invalid")
 
-    if isinstance(manifest, dict):
+    if pre_publication:
+        if manifest is not None:
+            _error(errors, "reference.final_manifest", "pre-publication city must not claim a final manifest")
+    elif isinstance(manifest, dict):
         if manifest.get("city") != code:
             _error(errors, "reference.final_manifest.city", "must match identity.code")
         if manifest.get("canonical_version") != identity.get("canonical_version"):
@@ -159,19 +190,25 @@ def _read(path: Path) -> object:
 
 def validate_city(repo_root: Path, city: str) -> dict:
     city_dir = repo_root / "cities" / city
+    city_config = _read(city_dir / "city.json")
+    lifecycle = city_config.get("lifecycle", {}) if isinstance(city_config, dict) else {}
+    manifest_path = repo_root / "reference" / city / "final_manifest.json"
     return validate_city_config(
-        _read(city_dir / "city.json"),
+        city_config,
         _read(city_dir / "sources.json"),
-        _read(repo_root / "reference" / city / "final_manifest.json"),
+        None if lifecycle.get("status") == "PRE_PUBLICATION" else _read(manifest_path),
     )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a Stage 0 city config without reading source datasets.")
-    parser.add_argument("--city", required=True, choices=("SEL", "TAE"))
+    parser.add_argument("--city", required=True)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
-    result = validate_city(args.repo_root, args.city)
+    try:
+        result = validate_city(args.repo_root, args.city)
+    except (FileNotFoundError, json.JSONDecodeError):
+        result = {"status": "FAIL", "errors": [{"field": "city", "message": "required city configuration files are missing or invalid"}]}
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0 if result["status"] == "PASS" else 1
 

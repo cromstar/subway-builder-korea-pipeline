@@ -31,8 +31,14 @@ def validate_map_config(data: object) -> dict:
     if data.get("schema_version") != "stage01-map-config/v1": _error(errors, "schema_version", "must be stage01-map-config/v1")
     if not isinstance(data.get("city_code"), str) or not re.fullmatch(r"[A-Z0-9]{2,8}", data["city_code"]): _error(errors, "city_code", "invalid city code")
     pm = data.get("pmtiles", {})
-    if not isinstance(pm, dict) or pm.get("maxzoom") != 15 or not isinstance(pm.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", pm.get("sha256", "")):
-        _error(errors, "pmtiles", "requires canonical SHA-256 and confirmed maxzoom 15")
+    prebuild = isinstance(pm, dict) and pm.get("status") == "PENDING_STAGE1_BUILD"
+    if not isinstance(pm, dict) or pm.get("maxzoom") != 15:
+        _error(errors, "pmtiles", "requires confirmed maxzoom 15")
+    elif prebuild:
+        if pm.get("sha256") is not None:
+            _error(errors, "pmtiles.sha256", "pre-build output hash must be null")
+    elif not isinstance(pm.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", pm.get("sha256", "")):
+        _error(errors, "pmtiles", "requires canonical SHA-256 after publication")
     layers = data.get("layers", {})
     if not isinstance(layers, dict) or set(layers) != {"required", "required_labels", "optional"}:
         _error(errors, "layers", "requires required, required_labels, optional lists")
@@ -153,11 +159,15 @@ def read_metadata(pmtiles: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Read-only Stage 1 PMTiles metadata validator.")
-    parser.add_argument("--city", required=True, choices=("SEL", "TAE"))
+    parser.add_argument("--city", required=True)
     parser.add_argument("--pmtiles", required=True, type=Path)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args(argv)
-    config = json.loads((args.repo_root / "cities" / args.city / "map.json").read_text())
+    config_path = args.repo_root / "cities" / args.city / "map.json"
+    if not config_path.is_file():
+        print(json.dumps({"status": "FAIL", "errors": [{"field": "city", "message": "required map configuration is missing"}]}, sort_keys=True))
+        return 1
+    config = json.loads(config_path.read_text())
     result = validate_map_config(config)
     if result["status"] == "PASS": result = validate_pmtiles_metadata(config, read_metadata(args.pmtiles))
     print(json.dumps(result, sort_keys=True))
