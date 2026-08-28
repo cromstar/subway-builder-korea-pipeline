@@ -5,7 +5,12 @@ from pathlib import Path
 from .routing import Stage2RoutedNodeOD
 from .nodes import Stage2DemandNodes
 
+RECOMMENDED_GROUP_MAX = 200
+ACCEPTABLE_GROUP_MAX = 400
+
 def write_demand_data(nodes: Stage2DemandNodes, routed: Stage2RoutedNodeOD, path: Path, *, max_group_size:int=200):
+    if not isinstance(max_group_size, int) or not 0 < max_group_size <= ACCEPTABLE_GROUP_MAX:
+        raise ValueError("INVALID_POPULATION_GROUP_MAX")
     by={n.node_id:n for n in nodes.nodes}; points=[]; pops=[]
     for n in sorted(nodes.nodes,key=lambda x:x.node_id): points.append({"id":n.node_id,"location":[n.longitude,n.latitude],"jobs":n.jobs,"residents":n.residents,"popIds":[]})
     point={p['id']:p for p in points}; index=0
@@ -22,6 +27,8 @@ def write_demand_data(nodes: Stage2DemandNodes, routed: Stage2RoutedNodeOD, path
     path.write_bytes(gzip.compress(raw,mtime=0))
     return hashlib.sha256(path.read_bytes()).hexdigest(),payload
 def validate_demand_data(data,nodes,routed,max_group_size=200):
+    if not isinstance(max_group_size, int) or not 0 < max_group_size <= ACCEPTABLE_GROUP_MAX:
+        raise ValueError("INVALID_POPULATION_GROUP_MAX")
     pts=data.get('points');pops=data.get('pops')
     if not isinstance(pts,list) or not isinstance(pops,list):raise ValueError('INVALID_DEMAND_SCHEMA')
     ids={p['id'] for p in pts};popids={p['id'] for p in pops}

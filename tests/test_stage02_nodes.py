@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pipeline.stage02_commute.balancing import Stage2BalancedZoneDemand
 from pipeline.stage02_commute.contracts import Stage1OutputReference
-from pipeline.stage02_commute.nodes import Stage2AllocationError, build_demand_nodes, load_certified_stage1_buildings, load_stage1_allocation_companion
+from pipeline.stage02_commute.nodes import Stage1Building, Stage2AllocationError, _eligible_building_index, _scale_grid_values, build_demand_nodes, load_certified_stage1_buildings, load_stage1_allocation_companion
 from pipeline.stage01_base_map.allocation_companion import write_allocation_companion
 from pipeline.stage01_base_map.allocation_inventory import ALLOCATION_INVENTORY_SCHEMA_VERSION, AllocationInventory, LosslessAllocationBuilding, _signature
 from pipeline.stage02_commute.sources import GridDemandRecord
@@ -127,3 +127,14 @@ class Stage2NodeTests(unittest.TestCase):
             p = profile(); p["production"]["allocation_policy"]["fallback_mode"] = "FAIL"
             with self.assertRaisesRegex(Stage2AllocationError, "UNALLOCATED"):
                 build_demand_nodes(balanced(), self._reference(Path(temporary), mutate=hide_all), p)
+
+    def test_zero_target_zero_weight_grid_is_a_valid_no_allocation_case(self):
+        records = (GridDemandRecord("zero", "Z", 0, 0, 127.0, 37.0, ("zero",)),)
+        self.assertEqual(_scale_grid_values(records, {"Z": 0}, "resident_source_value"), {"zero": 0})
+
+    def test_optional_map_domain_excludes_outside_building_candidates(self):
+        props = {"building_strategy": "PUBLIC_PRIMARY_OSM_SUPPLEMENT", "allocation_eligible": True, "excluded_structure": False, "residential_suitable": True, "workplace_suitable": True, "general_suitable": False}
+        inside = Stage1Building("inside", 127.0, 37.0, props)
+        outside = Stage1Building("outside", 127.01, 37.0, props)
+        index = _eligible_building_index((inside, outside), 250.0, (126.99, 36.99, 127.001, 37.01))
+        self.assertEqual([item.stable_id for item in index["resident"][0]], ["inside"])

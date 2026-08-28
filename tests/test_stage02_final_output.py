@@ -15,3 +15,17 @@ class FinalOutputTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    _,p=write_demand_data(demand(),self.routed(),Path(d)/'a.gz');p['points'][0]['popIds']=['missing']
    with self.assertRaisesRegex(ValueError,'POP_LINK'):validate_demand_data(p,demand(),self.routed())
+ def test_group_sharding_is_same_location_deterministic_and_capped(self):
+  def routed(flow):
+   record=RoutedNodeODRecord('a1','b1',flow,'SUCCESS',100.,20.,1)
+   return Stage2RoutedNodeOD((),(record,),'n','o','c',{}, {}, {})
+  with tempfile.TemporaryDirectory() as d:
+   for flow,expected in ((200,[200]),(201,[201]),(400,[400]),(401,[400,1]),(1601,[400,400,400,400,1])):
+    _,payload=write_demand_data(demand(),routed(flow),Path(d)/f'{flow}.gz',max_group_size=400)
+    self.assertEqual([item['size'] for item in payload['pops']],expected)
+    self.assertEqual({item['residenceId'] for item in payload['pops']},{'a1'})
+    self.assertEqual({item['jobId'] for item in payload['pops']},{'b1'})
+    self.assertEqual(sum(item['size'] for item in payload['pops']),flow)
+    self.assertEqual(len(payload['points']),len(demand().nodes))
+  with self.assertRaisesRegex(ValueError,'GROUP_MAX'):
+   write_demand_data(demand(),routed(1),Path('/tmp/invalid-group.gz'),max_group_size=401)

@@ -244,7 +244,14 @@ def _scale_grid_values(records, zone_targets: Mapping[str, int], field: str) -> 
         rows = sorted(by_zone.get(zone, ()), key=lambda row: row.grid_id)
         if target and not rows: raise Stage2AllocationError(f"MISSING_GRID_LINEAGE_FOR_ZONE:{zone}")
         weights = {row.grid_id: int(getattr(row, field)) for row in rows}
-        if target and not sum(weights.values()):
+        if not target:
+            # A retained zero-marginal zone can legitimately have only zero
+            # source grid weights.  It contributes no allocation record and
+            # must not be sent to largest-remainder, which correctly requires
+            # a positive weight only for a positive target.
+            values.update({row.grid_id: 0 for row in rows})
+            continue
+        if not sum(weights.values()):
             # P0-B3 has an approved zone marginal but source cells are all zero:
             # fail explicitly rather than inventing a spatial distribution.
             raise Stage2AllocationError(f"ZERO_GRID_SUPPORT_FOR_ZONE:{zone}")
@@ -252,12 +259,62 @@ def _scale_grid_values(records, zone_targets: Mapping[str, int], field: str) -> 
     return values
 
 
-def _choose_building(grid, buildings, demand: str, policy: Mapping[str, object]) -> tuple[Stage1Building | None, str, float | None, tuple[Stage1Building, ...]]:
-    eligible = tuple(item for item in buildings if _eligible(item, demand))
-    same = tuple(item for item in eligible if str(item.properties.get("grid_id", "")) == grid.grid_id)
+def _map_domain_bbox(policy: Mapping[str, object]) -> tuple[float, float, float, float] | None:
+    value = policy.get("map_domain_bbox")
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) != 4 or not all(isinstance(item, (int, float)) and math.isfinite(item) for item in value):
+        raise Stage2AllocationError("INVALID_ALLOCATION_MAP_DOMAIN_BBOX")
+    west, south, east, north = tuple(float(item) for item in value)
+    if west >= east or south >= north:
+        raise Stage2AllocationError("INVALID_ALLOCATION_MAP_DOMAIN_BBOX")
+    return west, south, east, north
+
+
+def _within_map_domain(building: Stage1Building, domain: tuple[float, float, float, float] | None) -> bool:
+    return domain is None or (domain[0] <= building.longitude <= domain[2] and domain[1] <= building.latitude <= domain[3])
+
+
+def _eligible_building_index(buildings: tuple[Stage1Building, ...], nearby_radius_m: float, map_domain_bbox: tuple[float, float, float, float] | None = None) -> dict[str, tuple[tuple[Stage1Building, ...], Mapping[str, tuple[Stage1Building, ...]], Mapping[tuple[int, int], tuple[Stage1Building, ...]], float]]:
+    """Build the immutable allocation candidate views once per B4 run.
+
+    Eligibility is a building-level invariant for a given demand type.  The
+    former per-grid recomputation scanned the entire certified companion for
+    every resident and employment grid, which is not production-scale safe.
+    The tuples retain the already stable-id-sorted companion order, preserving
+    the exact same-grid distribution and nearest candidate tie-breaking.
+    """
+    if not math.isfinite(nearby_radius_m) or nearby_radius_m <= 0:
+        raise Stage2AllocationError("INVALID_NEARBY_BUILDING_RADIUS")
+    # Half-radius cells plus a one-cell guard make the coarse lookup
+    # conservative; final eligibility always uses the established exact metric
+    # distance below.  This avoids a per-grid full-companion scan without
+    # changing the 250m policy or stable-id tie break.
+    cell_size = max(1.0, nearby_radius_m / 2.0)
+    output = {}
+    for demand in ("resident", "job"):
+        eligible = tuple(item for item in buildings if _eligible(item, demand) and _within_map_domain(item, map_domain_bbox))
+        by_grid: dict[str, list[Stage1Building]] = {}
+        for item in eligible:
+            grid_id = str(item.properties.get("grid_id", ""))
+            by_grid.setdefault(grid_id, []).append(item)
+        by_cell: dict[tuple[int, int], list[Stage1Building]] = {}
+        for item in eligible:
+            x, y = _metric_xy(item.longitude, item.latitude)
+            by_cell.setdefault((math.floor(x / cell_size), math.floor(y / cell_size)), []).append(item)
+        output[demand] = (eligible, {grid_id: tuple(items) for grid_id, items in by_grid.items()}, {cell: tuple(items) for cell, items in by_cell.items()}, cell_size)
+    return output
+
+
+def _choose_building(grid, eligible: tuple[Stage1Building, ...], by_grid: Mapping[str, tuple[Stage1Building, ...]], by_cell: Mapping[tuple[int, int], tuple[Stage1Building, ...]], cell_size: float, demand: str, policy: Mapping[str, object]) -> tuple[Stage1Building | None, str, float | None, tuple[Stage1Building, ...]]:
+    same = by_grid.get(grid.grid_id, ())
     if same: return None, "SAME_GRID", 0.0, same
     radius = float(policy.get("nearby_radius_m", 250.0))
-    ranked = sorted(((_distance_m(grid.longitude, grid.latitude, item.longitude, item.latitude), item) for item in eligible), key=lambda item: (item[0], item[1].stable_id))
+    x, y = _metric_xy(grid.longitude, grid.latitude)
+    cell_x, cell_y = math.floor(x / cell_size), math.floor(y / cell_size)
+    reach = math.ceil(radius / cell_size) + 1
+    candidates = tuple(item for candidate_x in range(cell_x - reach, cell_x + reach + 1) for candidate_y in range(cell_y - reach, cell_y + reach + 1) for item in by_cell.get((candidate_x, candidate_y), ()))
+    ranked = sorted(((_distance_m(grid.longitude, grid.latitude, item.longitude, item.latitude), item) for item in candidates), key=lambda item: (item[0], item[1].stable_id))
     if ranked and ranked[0][0] <= radius: return ranked[0][1], "NEARBY_250M", ranked[0][0], ()
     if policy.get("fallback_mode") == "GRID_CENTROID_FALLBACK_POINT": return None, "GRID_CENTROID_FALLBACK_POINT", None, ()
     raise Stage2AllocationError(f"UNALLOCATED_{demand.upper()}_DEMAND:{grid.grid_id}")
@@ -271,6 +328,7 @@ def _allocation_policy(profile: Mapping[str, object]) -> Mapping[str, object]:
 
 def allocate_buildings(balanced: Stage2BalancedZoneDemand, buildings: tuple[Stage1Building, ...], profile: Mapping[str, object]) -> tuple[tuple[BuildingAllocation, ...], Mapping[str, object]]:
     policy = _allocation_policy(profile)
+    map_domain_bbox = _map_domain_bbox(policy)
     # The legacy allocation eligibility and weighting are not derivable from a
     # renderer-only Stage 1 layer.  Fail explicitly rather than silently
     # treating every rendered building as suitable (a new demand policy).
@@ -285,12 +343,16 @@ def allocate_buildings(balanced: Stage2BalancedZoneDemand, buildings: tuple[Stag
     if absent: raise Stage2AllocationError("MISSING_STAGE1_ALLOCATION_ATTRIBUTES:" + ",".join(absent))
     resident_grid = _scale_grid_values(balanced.grid_demand_records, balanced.resident_marginals, "resident_source_value")
     job_grid = _scale_grid_values(balanced.grid_demand_records, balanced.job_marginals, "employment_source_value")
+    candidate_index = _eligible_building_index(buildings, float(policy.get("nearby_radius_m", 250.0)), map_domain_bbox)
     records: dict[tuple[str, str], dict] = {}
     metrics = {kind: {"same": 0, "nearby": 0, "fallback": 0, "unallocated": 0, "distance_total": 0.0, "distance_count": 0, "max_distance_m": 0.0} for kind in ("resident", "job")}
     for grid in sorted(balanced.grid_demand_records, key=lambda item: item.grid_id):
+        if map_domain_bbox is not None and not (map_domain_bbox[0] <= grid.longitude <= map_domain_bbox[2] and map_domain_bbox[1] <= grid.latitude <= map_domain_bbox[3]):
+            raise Stage2AllocationError(f"GRID_OUTSIDE_ALLOCATION_MAP_DOMAIN:{grid.grid_id}")
         for demand, total in (("resident", resident_grid.get(grid.grid_id, 0)), ("job", job_grid.get(grid.grid_id, 0))):
             if not total: continue
-            selected, method, distance, same = _choose_building(grid, buildings, demand, policy)
+            eligible, by_grid, by_cell, cell_size = candidate_index[demand]
+            selected, method, distance, same = _choose_building(grid, eligible, by_grid, by_cell, cell_size, demand, policy)
             targets = same if same else ((selected,) if selected is not None else ())
             if targets:
                 distribution = largest_remainder(total, {item.stable_id: _weight(item, demand) for item in targets})

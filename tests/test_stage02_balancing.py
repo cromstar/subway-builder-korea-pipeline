@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from pipeline.stage02_commute.balancing import Stage2PolicyError, balance_zone_demand
+from pipeline.stage02_commute.balancing import Stage2PolicyError, balance_zone_demand, normalize_marginals
 from pipeline.stage02_commute.sources import GridDemandRecord, NormalizedODRecord, Stage2NormalizedSources
 
 
@@ -55,6 +55,23 @@ class Stage2BalancingTests(unittest.TestCase):
         self.assertEqual(first.integer_od, second.integer_od)
         source = (ROOT / "pipeline" / "stage02_commute" / "balancing.py").read_text()
         self.assertNotIn('city == "SEL"', source); self.assertNotIn('city == "TAE"', source)
+
+    def test_declared_normalization_modes_are_explicit_and_fail_closed(self):
+        residents = {"a": 8, "b": 2}; jobs = {"a": 3, "b": 2}
+        normalized_residents, normalized_jobs = normalize_marginals(
+            residents, jobs, {"policy_type": "EMPLOYMENT_TOTAL_AS_COMMON_TARGET"}
+        )
+        self.assertEqual(sum(normalized_residents.values()), 5)
+        self.assertEqual(sum(normalized_jobs.values()), 5)
+        self.assertEqual(normalized_residents, {"a": 4, "b": 1})
+        self.assertEqual(normalized_jobs, jobs)
+        with self.assertRaisesRegex(Stage2PolicyError, "PRESERVE_SOURCE_TOTALS_REQUIRES_EQUAL_MARGINAL_TOTALS"):
+            normalize_marginals(residents, jobs, {"policy_type": "PRESERVE_SOURCE_TOTALS"})
+        preserved_residents, preserved_jobs = normalize_marginals(
+            {"a": 3, "b": 2}, jobs, {"policy_type": "PRESERVE_SOURCE_TOTALS"}
+        )
+        self.assertEqual(preserved_residents, {"a": 3, "b": 2})
+        self.assertEqual(preserved_jobs, jobs)
 
     def test_zero_marginal_policy_and_feasibility_fail_closed(self):
         bad = normalized((NormalizedODRecord("a", "a", 1, True, "ACTIVE", "ACTIVE", "INTERNAL_INTERNAL"),))
