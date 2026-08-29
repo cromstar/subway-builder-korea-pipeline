@@ -1,8 +1,13 @@
 # Stage 3 — Terminal Demand
 
-Current executable scope is **AIRPORT ONLY**. Airport demand is created as an
-additive layer and merged without changing the Stage 2 commute payload.
+Transport-hub demand is an additive layer over the Stage 2 commute payload.
+`transport_hub.py` supplies generic, profile-driven source receipts, exact
+activity conversion, stable largest-remainder integerization, resident-origin
+allocation, routable O/D construction, group sharding, and additive merging.
 
-Railway, bus, ferry/passenger, and other terminal demand are
-**NOT_IMPLEMENTED**. Unsupported hub types fail validation and do not fall
-back to airport methodology. See [the Stage 3 contract](../../docs/03_terminal_demand.md).
+City data lives in `cities/<CITY>/transport_hub.json`; generic modules have no
+city-specific control flow. A production candidate must still provide certified
+Stage 2 payload, approved evidence/receipt inputs, and routing inputs; it fails
+closed if any required input or invariant is unavailable. See the durable
+[Stage 3 methodology](../../docs/03_terminal_demand.md), including the
+game-facing `point.jobs`, `AIR_`, and endpoint-`popIds` contracts.

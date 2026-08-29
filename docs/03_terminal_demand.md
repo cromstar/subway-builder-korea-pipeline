@@ -1,55 +1,82 @@
-# Stage 03 — Terminal Demand
+# Stage 03 — Transport-Hub Special Demand
 
-## Current implementation scope
+## Purpose and approval sequence
 
-**AIRPORT ONLY.** Railway, bus, ferry, and other terminal demand are
-**NOT_IMPLEMENTED**. They must not inherit airport methodology automatically.
+Stage 3 adds observed interregional transport-hub demand to a certified Stage 2
+commute payload. It is not a replacement, rebalance, or modification of Stage
+2 demand. Source audit and human producer review happen before implementation;
+implementation begins only with an approved, typed city profile.
 
-## Contract
+The facility policy is `ALL_INTERREGIONAL_PASSENGER_TERMINALS_PLUS_HUMAN_REVIEW`:
+consider every interregional passenger terminal, with review explicitly adding
+or deferring candidates. There is no ridership threshold. A profile must state
+the human-review result and is rejected if its declared policy, unit, or
+catchment policy is invalid.
 
-Stage 3 converts an approved airport activity record through an explicitly
-approved city/airport conversion policy, terminal split, deterministic origin
-distribution, routing, and an airport additive layer. The layer is merged with
-a validated Stage 2 commute payload without changing Stage 2 populations.
+## Evidence, units, and provenance
 
-Only portable records, profiles, and source receipts belong in Git. Raw airport
-activity data stays external. Full airport OSRM reruns are not part of this
-migration; existing artifact evidence or a mocked route response is sufficient
-for focused validation.
+The unit is `DAILY_ONE_WAY_PASSENGER_TRIP_EQUIVALENTS`. Prefer sources in this
+order: official operator statistics, government/public statistics, then an
+approved authoritative source. Profiles record an activity receipt, source
+period, metric directionality, raw activity, period days, a stable source
+identifier, and—when a supplied receipt file is used—its SHA-256.
 
-## Airport records and profiles
+`ARRIVALS_PLUS_DEPARTURES` and `BOARDINGS_PLUS_ALIGHTINGS` are bidirectional
+metrics and must be divided by two exactly once after daily normalization. A
+one-way source must not be halved. Do not fabricate missing passenger counts or
+substitute timetable frequency multiplied by capacity, assumed load factor, or
+arbitrary allocation of a terminal total.
 
-An activity record requires airport/terminal IDs, source ID and period,
-activity type/value/unit, and provenance status. `terminal.json` stores only
-airport terminals, source/provenance reference, conversion/origin policy
-reference, and routing policy. It does not manufacture a source coefficient.
+Direct observed facility/mode catchment evidence is preferred. When it is not
+usable, `FULL_MAP_ATTRIBUTION` is permitted only for a clearly interregional
+hub with explicit human approval. Access-mode shares are diagnostic unless a
+separate approval makes them an input. Do not use arbitrary catchment
+multipliers or reuse coefficients from another city.
 
-The generic conversion primitive accepts an explicitly supplied divisor and
-rational multiplier; a city profile must provide approved policy values at
-execution time. Terminal and origin split use deterministic integer allocation.
+Raw downloads, detailed source-audit tables, routing checkpoints, OSRM graphs,
+candidate packages, and smoke ZIPs are local provenance, not Git inputs. A
+versioned profile references those materials through stable provenance
+identifiers and receipt hashes; an execution supplies any local receipt root
+explicitly.
 
-## Additive merge and validation
+## Spatial, population, and routing contracts
 
-Airport populations must refer from a Stage 2 base origin to an airport
-terminal point and preserve non-negative driving distance/seconds. Merge rejects
-duplicate point/population IDs, leaves the base object unchanged, appends airport
-`popIds` to its base origin copy, and validates all links deterministically.
+Create one destination point per approved facility, except an airport with
+multiple passenger terminals uses one point per passenger terminal. Do not
+split rail entrances/platforms or bus platforms. Facility capacities use stable
+largest-remainder integerization; resident-origin allocation, O/D ordering,
+and population sharding are deterministic.
 
-## Canonical versus methodology state
+Stage 3 routes every allocated O/D pair through the normal routing contract and
+fails closed on missing origins, invalid routes, missing approved facilities,
+missing evidence, or conservation failure. Population groups default to a
+maximum of 200 and may be deterministically sharded at the same location; 400
+is the hard maximum.
 
-SEL preserves two separate facts: legacy methodology produced 472 airport
-populations totaling 94,039, while canonical SEL v0.5.8 preserves the same 472
-identity/link/route records but totals 92,621; 356 sizes changed. This is
-`PARTIALLY_INCLUDED / STRONG`, not an interchangeable total.
+The resulting flow is additive:
 
-TAE v0.2.1 directly contains 173 airport populations totaling 3,408 for
-`AIR_Dae Airport_TDOM/TINT`. Its release-candidate provenance is recorded as
-`PARTIALLY_INCLUDED / MODERATE` because a final assembly manifest linking that
-candidate to v0.2.1 was not retained.
+```
+final flow = certified Stage 2 base flow + Stage 3 special flow
+```
 
-## Approval gate and future extensions
+## Game-facing destination contracts
 
-Run the Stage 3 profile validator and airport tests. A full-city execution
-additionally requires approved external activity/origin data and explicit HQ
-authorization for any full routing. Future terminal types must implement their
-own approved source, conversion, origin, routing, and regression contracts.
+For every special-demand destination, `point.jobs` must equal the summed inbound
+flow of population groups whose `jobId` is that point. This is a generic game
+visibility requirement, not city-specific metadata.
+
+Airport destination point IDs must begin with `AIR_`, and airport population
+groups must refer to that `AIR_` ID with `jobId`; Subway Builder uses this
+prefix to render the airport icon. Every special-demand population group must
+be listed in both its residence point's `popIds` and its destination point's
+`popIds`. Missing endpoint references, dangling groups, over-cap groups, and
+jobs/inbound-flow mismatches fail validation.
+
+## Certification gates
+
+Certification requires source audit, facility human review, reproducible
+capacity validation, complete routing, additive conservation, deterministic
+output, game visibility and airport-display contracts, endpoint-link integrity,
+focused/shared/full regression, and any protected canonical-city integrity
+checks. A data-insufficient case is a failure requiring new evidence or human
+approval; it must not silently create demand.
