@@ -61,13 +61,31 @@ def load_approved_bilingual_mapping(path: Path) -> tuple[dict[str, dict], str]:
 
 
 def apply_bilingual_mapping(features: Iterable[dict], mapping: dict[str, dict]) -> tuple[dict, ...]:
-    result = []
+    """Compose the renderer-facing Korean/newline/English label.
+
+    Source ``name:en`` is authoritative when present.  The reviewed mapping
+    supplies only missing English values; neither path invents a translation.
+    """
+    result = []; seen: set[str] = set()
     for feature in features:
         props = dict(feature.get("properties", {})); key = str(props.get("stable_id", feature.get("id", "")))
+        korean = str(props.get("name_ko") or props.get("name:ko") or str(props.get("name", "")).split("\n", 1)[0]).strip()
+        english = str(props.get("name_en") or props.get("name:en") or "").strip()
         if key in mapping:
-            props["name_en"] = mapping[key]["name_en"]
-            props["bilingual_mapping_status"] = mapping[key]["status"]
+            seen.add(key)
+            if not english:
+                english = mapping[key]["name_en"].strip()
+                props["bilingual_mapping_status"] = mapping[key]["status"]
+        if korean:
+            props["name_ko"] = korean
+        if english:
+            props["name_en"] = english
+        if korean and english and korean != english:
+            props["name"] = f"{korean}\n{english}"
         result.append({"type": "Feature", "properties": props, "geometry": feature.get("geometry")})
+    unresolved = sorted(set(mapping) - seen)
+    if unresolved:
+        raise ValueError("BILINGUAL_MAPPING_TARGET_UNRESOLVED: " + ",".join(unresolved))
     return tuple(sorted(result, key=lambda item: str(item["properties"].get("stable_id", ""))))
 
 

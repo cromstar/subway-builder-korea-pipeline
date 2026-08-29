@@ -121,10 +121,44 @@ class Stage1ProductionContractsTests(unittest.TestCase):
             mapping, digest = load_approved_bilingual_mapping(path)
             self.assertEqual(len(digest), 64)
             output = apply_bilingual_mapping([{"type": "Feature", "properties": {"stable_id": "x", "name": "한글"}, "geometry": None}], mapping)
-            self.assertEqual(output[0]["properties"]["name_en"], "Verified")
+            self.assertEqual((output[0]["properties"]["name"], output[0]["properties"]["name_ko"], output[0]["properties"]["name_en"]), ("한글\nVerified", "한글", "Verified"))
             path.write_text(json.dumps({"mappings": [{"feature_key": "x", "name_en": "Candidate", "status": "ROMANIZATION_CANDIDATE"}]}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "forbidden"):
                 load_approved_bilingual_mapping(path)
+
+    def test_bilingual_composer_uses_source_english_and_preserves_explicit_fallback(self):
+        geometry = {"type": "Point", "coordinates": [0, 0]}
+        output = apply_bilingual_mapping([
+            {"id": "a", "properties": {"stable_id": "a", "name": "광주", "name:ko": "광주", "name:en": "Gwangju"}, "geometry": geometry},
+            {"id": "b", "properties": {"stable_id": "b", "name": "한글만"}, "geometry": geometry},
+            {"id": "c", "properties": {"stable_id": "c", "name": "English", "name:en": "English"}, "geometry": geometry},
+        ], {})
+        by_id = {row["properties"]["stable_id"]: row["properties"] for row in output}
+        self.assertEqual(by_id["a"]["name"], "광주\nGwangju")
+        self.assertEqual(by_id["b"]["name"], "한글만")
+        self.assertNotIn("name_en", by_id["b"])
+        self.assertEqual(by_id["c"]["name"], "English")
+
+    def test_source_english_takes_precedence_over_reviewed_missing_value_mapping(self):
+        output = apply_bilingual_mapping([
+            {"id": "a", "properties": {"stable_id": "a", "name": "광주", "name:en": "Gwangju"}, "geometry": None},
+        ], {"a": {"name_en": "Mapping Must Not Override", "status": "APPROVED"}})
+        self.assertEqual(output[0]["properties"]["name"], "광주\nGwangju")
+        self.assertNotIn("bilingual_mapping_status", output[0]["properties"])
+
+    def test_kwj_reviewed_bilingual_mapping_is_declared_and_complete(self):
+        root = Path(__file__).parents[1]
+        profile = json.loads((root / "cities/KWJ/map.json").read_text(encoding="utf-8"))
+        reference = profile["labels"]["bilingual_mapping"]
+        mapping, digest = load_approved_bilingual_mapping(root / reference)
+        self.assertEqual((len(mapping), len(digest)), (14, 64))
+        features = [{"id": key, "properties": {"stable_id": key, "name": f"한국어-{index}"}, "geometry": None} for index, key in enumerate(mapping)]
+        output = apply_bilingual_mapping(features, mapping)
+        self.assertEqual(sum("\n" in row["properties"]["name"] for row in output), 14)
+
+    def test_bilingual_mapping_fails_on_unresolved_stable_id(self):
+        with self.assertRaisesRegex(ValueError, "TARGET_UNRESOLVED"):
+            apply_bilingual_mapping([{"id": "a", "properties": {"stable_id": "a", "name": "광주"}, "geometry": None}], {"missing": {"name_en": "Missing", "status": "APPROVED"}})
 
     def test_retained_mapgen_place_categories_route_to_canonical_label_layers(self):
         geometry = {"type": "Point", "coordinates": [0, 0]}

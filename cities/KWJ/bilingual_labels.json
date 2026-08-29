@@ -1,0 +1,22 @@
+{
+  "schema_version": "stage01-bilingual-label-mapping/v1",
+  "city_code": "KWJ",
+  "display_contract": "KOREAN_U+000A_ENGLISH",
+  "approval_policy": "OFFICIAL_SOURCE_OR_MANUALLY_VERIFIED_REVISED_ROMANIZATION",
+  "mappings": [
+    {"feature_key":"n10185360493","name_en":"Deongnam Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization; same-city OSM Deongnam-dong precedent","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n10285307130","name_en":"Yongsu Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n10989520964","name_en":"Seongchon Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11058022481","name_en":"Nokdong Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization; established local Nokdong usage","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11066103050","name_en":"Namgyechon","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11066126608","name_en":"Junam Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11068127928","name_en":"Naenam Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization; same-city OSM Naenam-dong precedent","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11214977447","name_en":"Dangmoe Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization; published Korean geographic-name precedent Dangmoesan","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11236458221","name_en":"Suri Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n11668416491","name_en":"Juryong Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n12144562787","name_en":"Yongho Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n5291647157","name_en":"Bitgaram Innovation City","status":"OFFICIAL_CONFIRMED","source":"Jeollanam-do official English Bitgaram Innovation City page","source_reference":"https://www.jeonnam.go.kr/contentsView.do?menuId=english0205010000"},
+    {"feature_key":"n6639660668","name_en":"Dongwonchon","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization; Gwangsan community-center identity evidence","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"},
+    {"feature_key":"n9573137349","name_en":"Jayeon Village","status":"MANUALLY_VERIFIED","source":"NIKL Revised Romanization of authoritative OSM Korean identity","source_reference":"https://www.korean.go.kr/front_eng/roman/roman_01.do"}
+  ]
+}
