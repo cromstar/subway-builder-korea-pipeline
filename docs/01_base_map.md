@@ -122,7 +122,57 @@ behavior, including inland-water/ocean-foundation limitations, remains a
 runtime limitation and is verified through manual smoke rather than claimed as
 solved by this contract.
 
-Surface railway-station building removal is `MANUAL_REQUIRED`: a creator loads the building layer in QGIS, visually selects surface-station buildings, saves the selection as a separate file, removes those features from the working building dataset, regenerates/merges PMTiles, then performs the manual visual smoke test. `apply_feature_exclusions` may apply that creator-provided selection file but never decides or reconstructs a selection. The historical TAE count of 106 is informational only; no SEL removal is inferred.
+## City-specific post-processing decisions
+
+After Stage 0 finalizes the BBOX and before Stage 1 execution/final
+certification, the producer must report both decisions with a concise
+rationale:
+
+```
+SURFACE_STATION_REMOVAL = REQUIRED / NOT_REQUIRED / REVIEW_REQUIRED
+INLAND_WATER_DEPTH = REQUIRED / NOT_REQUIRED / REVIEW_REQUIRED
+```
+
+These decisions do not block initial BBOX definition. A `REQUIRED` or
+`REVIEW_REQUIRED` result must be resolved with the appropriate city-specific
+receipt before Stage 1 final certification. They are Stage 1 map operations,
+not Stage 2 commute or Stage 3–5 special-demand operations.
+
+This rule applies prospectively. Existing certified packages, including the
+current KWJ package, are not retroactively changed: both decisions remain
+`DEFERRED / NOT RETROACTIVELY REQUIRED` until a separately approved
+city-specific Stage 1 post-processing pass.
+
+### Surface railway-station building removal
+
+This is city-specific and never inferred globally from railway tags. When
+needed, a creator loads the approved building layer in QGIS and selects only
+real, above-ground surface-station buildings, platform roofs, and connecting
+passages. The reviewed receipt must use stable building IDs (or an equally
+deterministic identifier). The production rebuild removes only those building
+features, rebuilds dependent building/foundation indexes, and verifies that
+the selected IDs are absent from both visual-building and foundation assets.
+It preserves all unrelated map layers and railway lines/tracks. It never
+changes Stage 3 transport-hub destinations, special-demand groups, or routes.
+
+If no removal is needed, record `SURFACE_STATION_REMOVAL = NOT_REQUIRED`.
+The historical TAE count of 106 is informational only and never selects
+another city's targets.
+
+### Inland-water -5 m treatment
+
+This is city-specific and begins with review of the final BBOX and approved
+water geometry. When needed, select the applicable inland-water geometry and
+encode physical five-metre depth as `d = -5`. Under the proven method, the
+original base-map `water` MVT layer is preserved; `ocean_depth_index.json.gz`
+is created or updated; matching `ocean_foundations` features carry
+`depth_min = -5`; and `hasOceanDepth` is set to `true`. Validation must prove
+that every depth geometry is contained by the selected water geometry.
+
+If the BBOX includes coastline or marine geometry, the producer must review
+the local geometry and obtain the city decision; there is no automatic global
+coastline classifier. If treatment is not needed, record
+`INLAND_WATER_DEPTH = NOT_REQUIRED`.
 
 Run `python -m pipeline.stage01_base_map.validate --city <SEL|TAE> --pmtiles <read-only file>`. Manual confirmation remains required for map load, label legibility, building/water/park rendering, removal visibility, and initial view. Full rebuilds and runtime/Railyard changes require separate approval.
 
