@@ -1,0 +1,34 @@
+{
+  "schema_version": "stage05-hospital-profile/v2",
+  "city_code": "KWJ",
+  "demand_unit": "DAILY_ONE_WAY_PATIENT_GUARDIAN_COMMUTE_EQUIVALENTS",
+  "demand_method": "RECOVERED_SEL_BED_PROXY_AS_KWJ_FALLBACK",
+  "external_flow_policy": "FULL_MAP_ATTRIBUTION",
+  "direct_utilization_role": "VALIDATION_ONLY",
+  "source_audit_reference": "kwj_stage5_hospital_proxy_policy_20260830T093303+0900",
+  "expected_hospital_count": 7,
+  "expected_permitted_bed_total": 4482,
+  "expected_stage5_flow": 6931,
+  "group_size": {"recommended_max": 200, "hard_max": 400},
+  "proxy": {
+    "outpatient_per_permitted_bed_daily": "2.2",
+    "bed_occupancy_rate": "0.82",
+    "average_length_of_stay_days": "6",
+    "nonambulance_emergency_per_permitted_bed_daily": "0.08",
+    "outpatient_guardian_rate": "0.30",
+    "admission_discharge_guardian_rate": "0.70",
+    "emergency_guardian_rate": "0.40",
+    "transit_conversion_rate": "0.45",
+    "external_attribution_rate": "1.0"
+  },
+  "hospitals": [
+    {"hospital_id":"KWJ-CNUH","institution_name":"전남대학교병원","hospital_type":"상급종합","longitude":"126.9215805","latitude":"35.1418094","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ3OSQyNjEwMDIjNTEjJDEjJDYjJDgz","permitted_beds":1043,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"},
+    {"hospital_id":"KWJ-CUH","institution_name":"조선대학교병원","hospital_type":"상급종합","longitude":"126.9261467","latitude":"35.1390537","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ3OSQyNjEyMjIjNDEjJDEjJDgjJDgz","permitted_beds":817,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"},
+    {"hospital_id":"KWJ-CNUHH","institution_name":"화순전남대학교병원","hospital_type":"상급종합","longitude":"127.0025000","latitude":"35.0594333","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ2MiQ0NjEwMDIjODEjJDEjJDIjJDgz","permitted_beds":653,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"},
+    {"hospital_id":"KWJ-CCH","institution_name":"광주기독병원","hospital_type":"종합병원","longitude":"126.9118749","latitude":"35.1366650","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ3OSQyNjE4MzIjNDEjJDEjJDQjJDgz","permitted_beds":545,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"},
+    {"hospital_id":"KWJ-VH","institution_name":"광주보훈병원","hospital_type":"종합병원","longitude":"126.8496719","latitude":"35.2079032","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ4OSQyNjE4MzIjNzEjJDEjJDgjJDgz","permitted_beds":540,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE","utilization_validation_reference":"2023 Veterans annual report; validation only"},
+    {"hospital_id":"KWJ-CH","institution_name":"첨단종합병원","hospital_type":"종합병원","longitude":"126.8453041","latitude":"35.2211088","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkODkkMzgxMzUxIzExIyQxIyQzIyQ4MiQzNjE0ODEjNDEjJDEjJDgjJDgz","permitted_beds":486,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"},
+    {"hospital_id":"KWJ-HKH","institution_name":"화순고려병원","hospital_type":"병원","longitude":"126.9897418","latitude":"35.0560876","anchor_source":"HIRA hospital master WGS84","encrypted_provider_id":"JDQ4MTYyMiM3MSMkMSMkMCMkOTkkMzgxMzUxIzMxIyQyIyQzIyQwMCQyNjEyMjIjNDEjJDEjJDQjJDgz","permitted_beds":398,"source_file":"Hospital Demand/bed source/3.의료기관별상세정보서비스_01_시설정보(2026.6.).xlsx","source_sha256":"7cc4a5cdce10de17795fdb3f126767b7c7ae6413c00aa101555a5cb49221f098","source_period":"2026-06","inclusion_status":"INCLUDE"}
+  ],
+  "excluded_hospitals": [{"institution_name":"동아병원","status":"EXCLUDED_BY_HUMAN_REVIEW"}]
+}
