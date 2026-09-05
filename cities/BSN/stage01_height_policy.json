@@ -1,0 +1,19 @@
+{
+  "schema_version": "stage01-height-policy-receipt/v1",
+  "city_id": "BSN",
+  "policy_type": "BUILDING_HEIGHT",
+  "policy": "HYBRID_CONSISTENCY",
+  "a16_max_m": 500.0,
+  "min_height_per_floor_m": 1.5,
+  "max_height_per_floor_m": 6.0,
+  "floor_height_coefficient_m": 4.0,
+  "fixed_fallback_height_m": 4.0,
+  "source_precedence": [
+    "PUBLIC_A16",
+    "PUBLIC_A26_LEVELS",
+    "OSM_EXPLICIT_HEIGHT",
+    "OSM_LEVELS",
+    "FIXED_FALLBACK"
+  ],
+  "evidence_audit": "audit/bsn_building_height_evidence_20260831T203339+0900"
+}

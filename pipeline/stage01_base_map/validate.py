@@ -2,12 +2,17 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
+import sqlite3
 import subprocess
 from pathlib import Path
 
 from .strategies import BuildingStrategy, parse_building_strategy
+from .matching import matching_policy_from_config
+from .height import height_policy_from_config
+from .foundations import foundation_policy_from_config
 
 
 PORTABLE_DATA_PREFIX = "${SUBWAY_BUILDER_DATA}/"
@@ -24,7 +29,7 @@ def validate_map_config(data: object) -> dict:
     errors: list[dict] = []
     if not isinstance(data, dict):
         return {"status": "FAIL", "errors": [{"field": "$", "message": "must be object"}]}
-    required = {"schema_version", "city_code", "pmtiles", "layers", "labels", "buildings", "water_parks", "foundations", "overrides", "production_build"}
+    required = {"schema_version", "city_code", "pmtiles", "layers", "labels", "buildings", "water_parks", "foundations", "overrides", "production_build", "stage1_certification"}
     for key in data:
         if key not in required:
             _error(errors, key, "unsupported field")
@@ -39,6 +44,10 @@ def validate_map_config(data: object) -> dict:
             _error(errors, "pmtiles.sha256", "pre-build output hash must be null")
     elif not isinstance(pm.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", pm.get("sha256", "")):
         _error(errors, "pmtiles", "requires canonical SHA-256 after publication")
+    certification = data.get("stage1_certification")
+    if certification is not None:
+        if not isinstance(certification, dict) or set(certification) != {"status", "receipt"} or certification.get("status") != "CERTIFIED_LOCAL" or not isinstance(certification.get("receipt"), str) or not certification["receipt"].startswith("cities/") or ".." in certification["receipt"].split("/"):
+            _error(errors, "stage1_certification", "requires portable CERTIFIED_LOCAL receipt")
     layers = data.get("layers", {})
     if not isinstance(layers, dict) or set(layers) != {"required", "required_labels", "optional"}:
         _error(errors, "layers", "requires required, required_labels, optional lists")
@@ -106,6 +115,40 @@ def validate_production_build(data: object, city_code: object = None) -> dict:
     for name in sources:
         if name not in SOURCE_ROLES:
             _error(errors, f"production_build.building_sources.{name}", "unsupported source role")
+    matching_policy = data.get("matching_policy")
+    if matching_policy is not None:
+        try:
+            matching_policy_from_config(matching_policy, expected_strategy=strategy)
+        except ValueError as error:
+            _error(errors, "production_build.matching_policy", str(error))
+    height_policy = data.get("height_policy")
+    if height_policy is not None:
+        try:
+            height_policy_from_config(height_policy)
+        except ValueError as error:
+            _error(errors, "production_build.height_policy", str(error))
+    foundation_policy = data.get("foundation_policy")
+    if foundation_policy is not None:
+        try:
+            foundation_policy_from_config(foundation_policy)
+        except ValueError as error:
+            _error(errors, "production_build.foundation_policy", str(error))
+    bathymetry = data.get("bathymetry")
+    if bathymetry is not None:
+        if not isinstance(bathymetry, dict):
+            _error(errors, "production_build.bathymetry", "must be object")
+        else:
+            required_bathymetry = {"receipt_id", "provider", "source_crs", "depth_unit", "vertical_reference", "interpolation", "support_edge_m", "bands_m", "path_template", "marine_mask"}
+            if not required_bathymetry <= set(bathymetry):
+                _error(errors, "production_build.bathymetry", "complete typed bathymetry declaration required")
+            elif (not isinstance(bathymetry["receipt_id"], str) or not bathymetry["receipt_id"].strip() or not isinstance(bathymetry["provider"], str) or bathymetry["source_crs"] != "EPSG:4326" or bathymetry["depth_unit"] != "m" or bathymetry["interpolation"] != "LINEAR_WITHIN_LOCAL_AUTHORITATIVE_SUPPORT" or not isinstance(bathymetry["support_edge_m"], (int, float)) or bathymetry["support_edge_m"] <= 0 or not isinstance(bathymetry["bands_m"], list) or bathymetry["bands_m"] != sorted(bathymetry["bands_m"]) or not isinstance(bathymetry["path_template"], str) or not bathymetry["path_template"].startswith(PORTABLE_DATA_PREFIX)):
+                _error(errors, "production_build.bathymetry", "invalid typed bathymetry declaration")
+            marine = bathymetry.get("marine_mask")
+            required_marine = {"receipt_id", "provider", "mode", "source_crs", "path_template", "member", "sha256", "chunk_size_degrees"}
+            if not isinstance(marine, dict) or not required_marine <= set(marine):
+                _error(errors, "production_build.bathymetry.marine_mask", "complete prepolygonized marine declaration required")
+            elif (marine["mode"] != "PREPOLYGONIZED_MARINE_MASK" or marine["source_crs"] != "EPSG:4326" or not isinstance(marine["receipt_id"], str) or not marine["receipt_id"].strip() or not isinstance(marine["provider"], str) or not isinstance(marine["member"], str) or not marine["member"].endswith(".shp") or not isinstance(marine["path_template"], str) or not marine["path_template"].startswith(PORTABLE_DATA_PREFIX) or not isinstance(marine["sha256"], str) or len(marine["sha256"]) != 64 or not isinstance(marine["chunk_size_degrees"], (int, float)) or marine["chunk_size_degrees"] <= 0):
+                _error(errors, "production_build.bathymetry.marine_mask", "invalid prepolygonized marine declaration")
     overrides = data.get("manual_overrides")
     if not isinstance(overrides, dict):
         _error(errors, "production_build.manual_overrides", "must be object")
@@ -149,6 +192,53 @@ def validate_pmtiles_metadata(config: dict, metadata: dict) -> dict:
     if "kind" not in landuse: _error(errors, "water_parks.park_semantics", "landuse.kind is required for park semantics")
     if metadata.get("maxzoom") not in (None, "15", 15): _error(errors, "metadata.maxzoom", "must match confirmed maxzoom")
     return {"status": "PASS" if not errors else "FAIL", "errors": errors, "validator": "stage01-pmtiles-metadata/v1"}
+
+
+def decode_mbtiles_vector_layer(path: Path, *, required_layer: str, required_fields: set[str]) -> dict:
+    """Validate a required vector layer across an MBTiles archive.
+
+    A layer is intentionally sparse: a tile without buildings (or foundations)
+    is valid.  The archive fails only when no decoded tile supplies the required
+    layer, a supplied feature lacks a required field, or a tile payload cannot
+    be decoded.
+    """
+    try:
+        import mapbox_vector_tile
+    except ImportError as error:  # pragma: no cover - deployment dependency
+        raise RuntimeError("MAPBOX_VECTOR_TILE_DECODER_REQUIRED") from error
+    decoded_tiles = layer_tiles = feature_count = 0
+    try:
+        with sqlite3.connect(path) as connection:
+            cursor = connection.execute("SELECT tile_data FROM tiles ORDER BY zoom_level, tile_column, tile_row")
+            for (blob,) in cursor:
+                payload = gzip.decompress(blob) if bytes(blob).startswith(b"\x1f\x8b") else blob
+                try:
+                    layers = mapbox_vector_tile.decode(payload)
+                except Exception as error:
+                    raise ValueError("MALFORMED_VECTOR_TILE_PAYLOAD") from error
+                decoded_tiles += 1
+                layer = layers.get(required_layer)
+                if layer is None:
+                    continue
+                layer_tiles += 1
+                for feature in layer.get("features", []):
+                    properties = feature.get("properties")
+                    if not isinstance(properties, dict) or not required_fields <= set(properties):
+                        raise ValueError("REQUIRED_VECTOR_FIELD_MISSING")
+                    feature_count += 1
+    except sqlite3.Error as error:
+        raise ValueError("INVALID_MBTILES_ARCHIVE") from error
+    if layer_tiles == 0:
+        raise ValueError("REQUIRED_VECTOR_LAYER_ABSENT_FROM_ARCHIVE")
+    if feature_count == 0:
+        raise ValueError("REQUIRED_VECTOR_LAYER_EMPTY")
+    return {
+        "status": "PASS",
+        "required_layer": required_layer,
+        "decoded_tile_count": decoded_tiles,
+        "layer_tile_count": layer_tiles,
+        "decoded_feature_instance_count": feature_count,
+    }
 
 
 def read_metadata(pmtiles: Path) -> dict:

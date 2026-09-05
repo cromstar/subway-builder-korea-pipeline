@@ -1,0 +1,12 @@
+{
+  "schema_version": "stage01-foundation-policy-receipt/v1",
+  "city_id": "BSN",
+  "policy_type": "BUILDING_FOUNDATION",
+  "policy": "RENDERER_DERIVED_RATIO_CLAMP",
+  "ratio": 0.25,
+  "minimum_depth_m": 1.0,
+  "maximum_depth_m": 30.0,
+  "semantics": "RENDERER_VISUAL_METADATA",
+  "selection_basis": "ESTABLISHED_RENDERER_COMPATIBILITY_NOT_PHYSICAL_FOUNDATION_EVIDENCE",
+  "evidence_audit": "audit/bsn_height_policy_dryrun_foundation_audit_20260831T204736+0900"
+}

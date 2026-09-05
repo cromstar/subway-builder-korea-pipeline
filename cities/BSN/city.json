@@ -1,0 +1,9 @@
+{
+  "schema_version": "stage00-city-config/v1",
+  "lifecycle": {"status": "PRE_PUBLICATION"},
+  "identity": {"code": "BSN", "name": "Busan", "country": "KR", "canonical_version": "0.0.0"},
+  "spatial": {"bbox": [128.28, 34.82, 129.53, 35.79], "thumbnail_bbox": [128.28, 34.82, 129.53, 35.79], "initial_view": {"longitude": 129.060, "latitude": 35.220, "zoom": 9.25, "bearing": 0, "pitch": 0}},
+  "map": {"has_foundation_tiles": true, "has_ocean_depth": true},
+  "demand": {"status": "PENDING_STAGE2", "population_target": null, "base_point_budget": 18000, "population_group_max_observed_final": null, "final_payload_point_count": null},
+  "sources": {"metadata_file": "sources.json", "canonical_package_template": "${SUBWAY_BUILDER_DATA}/canonical/BSN/0.0.0/BSN-v0.0.0.zip"}
+}

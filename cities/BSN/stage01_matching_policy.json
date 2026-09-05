@@ -1,0 +1,16 @@
+{
+  "schema_version": "stage01-building-matching-policy-receipt/v1",
+  "city_id": "BSN",
+  "policy_type": "BUILDING_MATCHING",
+  "policy_class": "CONSERVATIVE_PUBLIC_PRIMARY",
+  "selection": "CANDIDATE_B_CONSERVATIVE",
+  "source_strategy": "PUBLIC_PRIMARY_OSM_SUPPLEMENT",
+  "iou_minimum": 0.20,
+  "minimum_coverage_minimum": 0.60,
+  "containment_coverage_minimum": 0.30,
+  "nearest_edge_distance_maximum_m": 0.5,
+  "geometry_precedence": "PUBLIC",
+  "matched_attribute_precedence": "PUBLIC_RAW_HEIGHT_LEVELS_TYPE; OSM_MATCHED_NAME_AND_TAGS",
+  "unmatched_osm": "SUPPLEMENT_CANDIDATE",
+  "evidence_audit": "audit/bsn_building_matching_sensitivity_20260831T200324+0900"
+}

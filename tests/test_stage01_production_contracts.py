@@ -2,18 +2,20 @@ import json
 import subprocess
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
-from pipeline.stage01_base_map.height import HeightPolicy, SEL_FIXED_10M_HEIGHT_POLICY, TAE_RC2_HEIGHT_POLICY, finalize_heights
+from pipeline.stage01_base_map.height import HeightPolicy, SEL_FIXED_10M_HEIGHT_POLICY, TAE_RC2_HEIGHT_POLICY, finalize_heights, height_policy_from_config
 from pipeline.stage01_base_map.allocation_inventory import AllocationPreparationContext, AllocationUsageFeature
-from pipeline.stage01_base_map.foundations import TAE_LEGACY_FOUNDATION_POLICY
+from pipeline.stage01_base_map.foundations import FoundationPolicy, TAE_LEGACY_FOUNDATION_POLICY, build_foundation_features, foundation_policy_from_config
 from pipeline.stage01_base_map.labels import apply_bilingual_mapping, apply_label_override, load_approved_bilingual_mapping, load_approved_label_override, normalize_labels, route_canonical_label_layers
 from pipeline.stage01_base_map.manifest import validate_stage1_manifest
-from pipeline.stage01_base_map.layers import normalize_parks, normalize_roads, normalize_water, osmium_command
+from pipeline.stage01_base_map.layers import normalize_parks, normalize_roads, normalize_water, osmium_command, water_depth_metrics
 from pipeline.stage01_base_map.matching import TAE_RC2_LEGACY_POLICY, merge_building_sources
 from pipeline.stage01_base_map.overrides import apply_feature_exclusions, load_creator_exclusion
 from pipeline.stage01_base_map.orchestrate import build_subset
-from pipeline.stage01_base_map.production import run_stage1
+from pipeline.stage01_base_map.buildings import SourceReceipt
+from pipeline.stage01_base_map.production import _load_runtime_features, run_stage1
 from pipeline.stage01_base_map.osm_pbf import load_osm_pbf_buildings
 from pipeline.stage01_base_map.pmtiles import foundation_command, pmtiles_convert_command, tippecanoe_command
 from pipeline.stage01_base_map.strategies import BuildingStrategy
@@ -59,6 +61,35 @@ class PbfFixtureOps:
 
 
 class Stage1ProductionContractsTests(unittest.TestCase):
+    def test_generic_renderer_foundation_policy_is_typed_and_auditable(self):
+        policy = foundation_policy_from_config({"schema_version": "stage01-foundation-policy/v1", "policy_id": "CITY_RENDERER_V1", "status": "USER_APPROVED", "policy_basis": "USER_APPROVED_POLICY", "policy": "RENDERER_DERIVED_RATIO_CLAMP", "depth_ratio": .25, "minimum_depth_m": 1, "maximum_depth_m": 30, "semantics": "RENDERER_VISUAL_METADATA", "evidence": "audit/city"})
+        rendered = finalize_heights(self._tae_record({"A16": "12"}), policy=TAE_RC2_HEIGHT_POLICY)
+        feature = build_foundation_features(rendered, policy=policy)[0]
+        self.assertEqual((feature["properties"]["foundationDepth"], feature["properties"]["foundationPolicy"], feature["properties"]["foundationSemantics"]), (3.0, "CITY_RENDERER_V1", "RENDERER_VISUAL_METADATA"))
+    def test_generic_hybrid_height_policy_rejects_bad_a16_and_preserves_provenance(self):
+        policy = height_policy_from_config({"schema_version": "stage01-height-policy/v2", "policy_id": "CITY_HYBRID_V1", "status": "USER_APPROVED", "policy_basis": "USER_APPROVED_POLICY", "policy": "HYBRID_CONSISTENCY", "a16_max_m": 500, "min_height_per_floor_m": 1.5, "max_height_per_floor_m": 6, "floor_height_coefficient_m": 4, "fixed_fallback_height_m": 4, "source_precedence": ["PUBLIC_A16", "PUBLIC_A26_LEVELS", "OSM_EXPLICIT_HEIGHT", "OSM_LEVELS", "FIXED_FALLBACK"], "evidence_audit": "audit/city"})
+        absolute = replace(self._tae_record({"A16": "12000", "A26": "8"})[0], merged_id="absolute")
+        ratio = replace(self._tae_record({"A16": "80", "A26": "10"})[0], merged_id="ratio")
+        osm = replace(self._tae_record({}, {"height": "16 m"})[0], merged_id="osm")
+        fallback = replace(self._tae_record({})[0], merged_id="fallback")
+        result = {item.building.merged_id: item for item in finalize_heights((absolute, ratio, osm, fallback), policy=policy)}
+        self.assertEqual((result[absolute.merged_id].height, result[absolute.merged_id].height_source, result[absolute.merged_id].provenance["A16_REJECTION_REASON"]), (32.0, "PUBLIC_A26_LEVELS", "OUT_OF_ABSOLUTE_RANGE"))
+        self.assertEqual((result[ratio.merged_id].height, result[ratio.merged_id].height_source, result[ratio.merged_id].provenance["A16_REJECTION_REASON"]), (40.0, "PUBLIC_A26_LEVELS", "INCONSISTENT_WITH_A26"))
+        self.assertEqual((result[osm.merged_id].height, result[osm.merged_id].height_source, result[fallback.merged_id].height_source), (16.0, "OSM_EXPLICIT_HEIGHT", "FIXED_FALLBACK"))
+    def test_generic_multipart_public_sources_preserve_declared_receipt_identity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first, second = root / "first.json", root / "second.json"
+            first.write_text(json.dumps({"features": [{"id": "first", "properties": {}, "geometry": None}]}), encoding="utf-8")
+            second.write_text(json.dumps({"features": [{"id": "second", "properties": {}, "geometry": None}]}), encoding="utf-8")
+            receipt = SourceReceipt("PUBLIC_BUILDINGS", "multipart", "EPSG:4326", parser_options={"archives": [
+                {"receipt_id": "first-receipt", "member": "first.shp"},
+                {"receipt_id": "second-receipt", "member": "second.shp"},
+            ]})
+            features, lineage = _load_runtime_features((first, second), receipt, root / "work", lambda *_: "", bbox=(0, 0, 1, 1))
+            self.assertEqual([feature["id"] for feature in features], ["first", "second"])
+            self.assertEqual([item["receipt_id"] for item in lineage], ["first-receipt", "second-receipt"])
+
     def _write_tiny_pbf(self, root: Path) -> Path:
         osm = root / "input.osm"
         osm.write_text("""<osm version=\"0.6\"><node id=\"1\" lat=\"0\" lon=\"0\"/><node id=\"2\" lat=\"0\" lon=\"1\"/><node id=\"3\" lat=\"1\" lon=\"1\"/><node id=\"4\" lat=\"1\" lon=\"0\"/><way id=\"10\"><nd ref=\"1\"/><nd ref=\"2\"/><nd ref=\"3\"/><nd ref=\"4\"/><nd ref=\"1\"/><tag k=\"building\" v=\"yes\"/><tag k=\"name\" v=\"PBF Building\"/></way></osm>""", encoding="utf-8")
@@ -113,6 +144,26 @@ class Stage1ProductionContractsTests(unittest.TestCase):
         water = normalize_water([{"id": "1", "properties": {"natural": "water"}, "geometry": geometry}])
         parks = normalize_parks([{"id": "3", "properties": {"leisure": "park"}, "geometry": geometry}])
         self.assertEqual((roads[0]["properties"]["roadClass"], roads[0]["properties"]["structure"], water[0]["properties"]["sort_rank"], parks[0]["properties"]["kind"]), ("major", "bridge", 200, "park"))
+
+    def test_water_depth_preserves_supported_osm_value_and_audits_minus5_fallbacks(self):
+        geometry = {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]}
+        water = normalize_water([
+            {"id": "source", "properties": {"natural": "water", "depth": "12 ft"}, "geometry": geometry},
+            {"id": "missing", "properties": {"natural": "water"}, "geometry": {**geometry, "coordinates": [[[2, 0], [3, 0], [3, 1], [2, 0]]]}},
+            {"id": "invalid", "properties": {"natural": "water", "depth": "deep"}, "geometry": {**geometry, "coordinates": [[[4, 0], [5, 0], [5, 1], [4, 0]]]}},
+            {"id": "unsupported", "properties": {"natural": "water", "maxdepth": "8"}, "geometry": {**geometry, "coordinates": [[[6, 0], [7, 0], [7, 1], [6, 0]]]}},
+        ])
+        by_id = {item["properties"]["stable_id"]: item["properties"] for item in water}
+        self.assertEqual((by_id["source"]["sourceDepthM"], by_id["source"]["finalizedDepthM"], by_id["source"]["depthSource"]), (-3.6576000000000004, -3.6576000000000004, "OSM_DEPTH"))
+        self.assertEqual(by_id["missing"]["finalizedDepthM"], -5.0)
+        self.assertEqual(water_depth_metrics(water), {"SOURCE_DEPTH_GEOMETRY_COUNT": 1, "MINUS5_FALLBACK_GEOMETRY_COUNT": 3, "INVALID_DEPTH_COUNT": 1, "UNSUPPORTED_DEPTH_ATTRIBUTE_COUNT": 1})
+
+    def test_foundation_engine_accepts_only_explicitly_approved_generic_policy(self):
+        rendered = finalize_heights(self._tae_record({"A16": "12"}), policy=TAE_RC2_HEIGHT_POLICY)
+        approved = FoundationPolicy("CITY_APPROVED", "USER_APPROVED", "USER_APPROVED_POLICY", depth_ratio=.2, minimum_depth=1, maximum_depth=10)
+        self.assertAlmostEqual(build_foundation_features(rendered, policy=approved)[0]["properties"]["foundationDepth"], 2.4)
+        with self.assertRaisesRegex(ValueError, "not approved"):
+            build_foundation_features(rendered, policy=FoundationPolicy("blocked", "REVIEW_REQUIRED"))
 
     def test_mapping_rejects_automatic_romanization_and_applies_approved_input(self):
         with tempfile.TemporaryDirectory() as directory:

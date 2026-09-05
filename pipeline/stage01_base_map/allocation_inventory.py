@@ -164,21 +164,25 @@ def _prepare_sel(record: MergedBuilding, ops: AllocationMetricOps, context: Allo
 
 
 def _prepare_tae(records: Sequence[MergedBuilding], ops: AllocationMetricOps, context: AllocationPreparationContext) -> tuple[LosslessAllocationBuilding, ...]:
-    base: list[tuple[MergedBuilding, float, tuple[float, float], dict[str, Any]]] = []
+    # The former ``base`` list retained every MergedBuilding, its full source
+    # provenance, metric geometry result and a combined attribute dictionary
+    # while the equally large output list was constructed.  Only use-code
+    # level medians need a first pass; derive them without retaining records.
     observed: dict[str, list[float]] = {}
     for record in records:
-        attrs = _combined_attributes(record)
         code = _text(_first_public(record, "A8", "public_use_code")).upper()
         levels, source = _tae_observed_levels(record)
         if levels is not None:
             observed.setdefault(code, []).append(levels)
-        base.append((record, *_metric_geometry(record, ops), {"attrs": attrs, "code": code, "levels": levels, "levels_source": source}))
     medians = {code: float(median(values)) for code, values in observed.items()}
     output: list[LosslessAllocationBuilding] = []
-    for record, area, point, info in base:
-        attrs, code = info["attrs"], info["code"]
-        levels = info["levels"] if info["levels"] is not None else medians.get(code, 1.0)
-        levels_source = info["levels_source"] if info["levels_source"] is not None else "MOLIT_USE_CODE_MEDIAN_OR_ONE"
+    for record in records:
+        attrs = _combined_attributes(record)
+        code = _text(_first_public(record, "A8", "public_use_code")).upper()
+        observed_levels, levels_source = _tae_observed_levels(record)
+        levels = observed_levels if observed_levels is not None else medians.get(code, 1.0)
+        levels_source = levels_source if levels_source is not None else "MOLIT_USE_CODE_MEDIAN_OR_ONE"
+        area, point = _metric_geometry(record, ops)
         residential, workplace, excluded = _tae_base_classification(attrs, code)
         contextual = _contextual_workplace_repair(point, context.usage_features, ops)
         repaired_workplace = workplace or contextual
@@ -298,8 +302,14 @@ def _validate_merged_ids(records: Sequence[MergedBuilding]) -> None:
 
 
 def _signature(records: Sequence[LosslessAllocationBuilding]) -> str:
-    payload = [item.as_dict() for item in records]
-    return sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    # Preserve the canonical JSON-array hash while avoiding a second complete
+    # list/dict/string allocation for production-scale inventories.
+    digest = sha256(); digest.update(b"[")
+    for index, item in enumerate(records):
+        if index: digest.update(b",")
+        digest.update(json.dumps(item.as_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode())
+    digest.update(b"]")
+    return digest.hexdigest()
 
 
 def _number(value: Any) -> float | None:

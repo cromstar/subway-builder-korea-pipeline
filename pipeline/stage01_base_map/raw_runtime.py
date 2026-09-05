@@ -26,13 +26,17 @@ def build_osm_runtime_inputs(*, osm_pbf: Path, bbox: tuple[float,float,float,flo
     outputs={}
     specs={
         'roads':('w/highway','--geometry-types=linestring'),
-        'water':('wr/natural=water','--geometry-types=polygon'),
+        # Keep every water representation accepted by ``normalize_water``;
+        # otherwise a source depth on a landuse/water feature would be lost
+        # before generic depth finalization can inspect it.
+        'water':(('wr/natural=water','wr/landuse=water','wr/landuse=reservoir','wr/water'),'--geometry-types=polygon'),
         'parks':('wr/leisure=park','--geometry-types=polygon'),
         'labels':('n/place=city,borough,county,town,suburb,quarter,village,neighbourhood,hamlet','--geometry-types=point'),
     }
     for name,(selector,geometry) in specs.items():
         filtered=workdir/f'{name}.osm.pbf'; output=workdir/f'{name}.json'
-        runner(('osmium','tags-filter',str(clipped),selector,'-o',str(filtered),'--overwrite'),workdir)
+        selectors = (selector,) if isinstance(selector, str) else selector
+        runner(('osmium','tags-filter',str(clipped),*selectors,'-o',str(filtered),'--overwrite'),workdir)
         runner(('osmium','export',str(filtered),'-f','geojson','--add-unique-id','type_id',geometry,'-o',str(output),'--overwrite'),workdir)
         data=json.loads(output.read_text(encoding='utf-8'))
         for feature in data.get('features',[]):

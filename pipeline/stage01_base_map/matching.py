@@ -31,6 +31,47 @@ TAE_RC2_LEGACY_POLICY = MatchingPolicy(
 )
 
 
+MATCHING_POLICY_SCHEMA_VERSION = "stage01-building-matching-policy/v1"
+
+
+def matching_policy_from_config(data: object, *, expected_strategy: BuildingStrategy | str | None = None) -> MatchingPolicy:
+    """Read an explicitly approved, city-supplied matching policy.
+
+    The policy is data, not a city-name switch.  Production callers may still
+    pass a legacy policy explicitly, but a declared typed policy is validated
+    here before it reaches the generic matcher.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("INVALID_MATCHING_POLICY_CONFIG")
+    required = {
+        "schema_version", "policy_id", "status", "policy_type", "selection",
+        "source_strategy", "iou_minimum", "minimum_coverage_minimum",
+        "containment_coverage_minimum", "nearest_edge_distance_maximum_m",
+        "geometry_precedence", "evidence_audit",
+    }
+    if set(data) != required or data.get("schema_version") != MATCHING_POLICY_SCHEMA_VERSION:
+        raise ValueError("INVALID_MATCHING_POLICY_CONFIG")
+    if data.get("status") != "USER_APPROVED" or data.get("policy_type") != "BUILDING_MATCHING":
+        raise ValueError("UNAPPROVED_MATCHING_POLICY")
+    try:
+        strategy = parse_building_strategy(data["source_strategy"])
+        expected = None if expected_strategy is None else parse_building_strategy(expected_strategy)
+        values = tuple(float(data[name]) for name in (
+            "iou_minimum", "minimum_coverage_minimum", "containment_coverage_minimum",
+            "nearest_edge_distance_maximum_m",
+        ))
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("INVALID_MATCHING_POLICY_CONFIG") from None
+    if strategy is not BuildingStrategy.PUBLIC_PRIMARY_OSM_SUPPLEMENT or (expected is not None and strategy is not expected):
+        raise ValueError("MATCHING_POLICY_STRATEGY_MISMATCH")
+    if not isinstance(data["policy_id"], str) or not data["policy_id"].strip() or not isinstance(data["selection"], str) or not data["selection"].strip() or not isinstance(data["evidence_audit"], str) or not data["evidence_audit"].startswith("audit/") or data["geometry_precedence"] != "PUBLIC":
+        raise ValueError("INVALID_MATCHING_POLICY_CONFIG")
+    iou, coverage, containment, nearest = values
+    if not (0.0 <= iou <= 1.0 and 0.0 <= coverage <= 1.0 and 0.0 <= containment <= 1.0 and nearest >= 0.0):
+        raise ValueError("INVALID_MATCHING_POLICY_CONFIG")
+    return MatchingPolicy(data["policy_id"], iou, coverage, containment, nearest, data["geometry_precedence"])
+
+
 class GeometryOps(Protocol):
     """Spatial implementation boundary; production adapters must use metric distance.
 
@@ -145,7 +186,7 @@ class PublicPrimaryComposer:
         # Public A1 dissolve and geometry de-duplication are necessarily global;
         # the raw normalized collection is released by the caller immediately
         # after this constructor returns.
-        prepared, dedup_count, input_count = _prepare_public_records_streaming(records, geometry_ops)
+        prepared, dedup_count, input_count = _prepare_public_records_streaming(records, geometry_ops, progress=progress)
         return cls(public=prepared, geometry_ops=geometry_ops, policy=policy,
                    public_dedup_count=dedup_count, public_input_count=input_count, progress=progress)
 
@@ -216,7 +257,7 @@ def merge_public_primary_partitioned(*, public_records: Iterable[NormalizedBuild
     return composer.finish()
 
 
-def _prepare_public_records_streaming(records: Iterable[NormalizedBuilding], ops: GeometryOps) -> tuple[tuple[_PublicRecord, ...], int, int]:
+def _prepare_public_records_streaming(records: Iterable[NormalizedBuilding], ops: GeometryOps, *, progress: Callable[[str, int | None], None] | None = None) -> tuple[tuple[_PublicRecord, ...], int, int]:
     """Prepare the primary collection without a second sorted input tuple.
 
     Groups are sorted by their stable integrated key exactly as in the legacy
@@ -231,6 +272,8 @@ def _prepare_public_records_streaming(records: Iterable[NormalizedBuilding], ops
         if record.source_kind != "PUBLIC":
             raise ValueError("expected only PUBLIC normalized records")
         count += 1
+        if progress is not None and count % 100_000 == 0:
+            progress("PUBLIC_NORMALIZED", count)
         integrated = record.source_attributes.get("A1")
         key = str(integrated).strip() if integrated is not None and str(integrated).strip() else record.source_feature_id
         groups.setdefault(key, []).append(record)

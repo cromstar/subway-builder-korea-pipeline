@@ -121,12 +121,32 @@ def read_allocation_companion(path: Path, *, expected: AllocationCompanionArtifa
 
 
 def validate_allocation_companion(path: Path, *, expected: AllocationCompanionArtifact) -> dict[str, object]:
-    inventory = read_allocation_companion(path, expected=expected)
-    return {"status": "PASS", "record_count": len(inventory.records), "strategy": inventory.strategy}
+    """Validate Stage 1 output without reconstructing a second 1M-record inventory."""
+    if not path.is_file() or _file_sha256(path) != expected.sha256:
+        raise AllocationCompanionError("STAGE1_ALLOCATION_COMPANION_HASH_MISMATCH")
+    count = 0; schema = None; strategy = None; previous = None
+    inventory_hash = _stream_hash_start(); id_hash = _stream_hash_start()
+    with path.open(encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip(): raise AllocationCompanionError(f"INVALID_ALLOCATION_COMPANION_RECORD:{line_number}")
+            try: record = _record_from_feature(json.loads(line))
+            except (TypeError, ValueError, json.JSONDecodeError) as error: raise AllocationCompanionError(f"INVALID_ALLOCATION_COMPANION_RECORD:{line_number}") from error
+            if schema is None: schema, strategy = ALLOCATION_COMPANION_SCHEMA_VERSION, record.strategy
+            if record.strategy != strategy or record.building_id <= (previous or "") or not _valid_record(record): raise AllocationCompanionError("INVALID_ALLOCATION_COMPANION_STREAM")
+            previous = record.building_id; _stream_hash_item(inventory_hash, record.as_dict(), count); _stream_hash_item(id_hash, record.building_id, count); count += 1
+    _stream_hash_finish(inventory_hash); _stream_hash_finish(id_hash)
+    if count == 0:
+        schema, strategy = expected.schema_version, expected.strategy
+    if count != expected.record_count or schema != expected.schema_version or strategy != expected.strategy: raise AllocationCompanionError("STAGE1_ALLOCATION_COMPANION_RECORD_COUNT_MISMATCH")
+    if inventory_hash.hexdigest() != expected.authoritative_inventory_signature: raise AllocationCompanionError("STAGE1_ALLOCATION_COMPANION_INVENTORY_SIGNATURE_MISMATCH")
+    if id_hash.hexdigest() != expected.stable_id_set_signature: raise AllocationCompanionError("STAGE1_ALLOCATION_COMPANION_STABLE_ID_SIGNATURE_MISMATCH")
+    return {"status": "PASS", "record_count": count, "strategy": strategy}
 
 
 def stable_id_set_signature(records: tuple[LosslessAllocationBuilding, ...] | list[LosslessAllocationBuilding]) -> str:
-    return sha256(_canonical_json([record.building_id for record in records]).encode("utf-8")).hexdigest()
+    digest = _stream_hash_start()
+    for index, record in enumerate(records): _stream_hash_item(digest, record.building_id, index)
+    _stream_hash_finish(digest); return digest.hexdigest()
 
 
 def _feature(record: LosslessAllocationBuilding) -> dict[str, object]:
@@ -174,7 +194,19 @@ def _require_final_inventory(inventory: AllocationInventory) -> None:
 
 
 def _inventory_signature(records: list[LosslessAllocationBuilding]) -> str:
-    return sha256(_canonical_json([record.as_dict() for record in records]).encode("utf-8")).hexdigest()
+    digest = _stream_hash_start()
+    for index, record in enumerate(records): _stream_hash_item(digest, record.as_dict(), index)
+    _stream_hash_finish(digest); return digest.hexdigest()
+
+def _valid_record(record: LosslessAllocationBuilding) -> bool:
+    return bool(record.building_id and record.source_lineage and record.allocation_point_crs == "EPSG:5179" and math.isfinite(record.footprint_area_m2) and record.footprint_area_m2 > 0 and len(record.allocation_point) == 2 and all(math.isfinite(value) for value in record.allocation_point))
+
+def _stream_hash_start():
+    digest = sha256(); digest.update(b"["); return digest
+def _stream_hash_item(digest, value: object, index: int) -> None:
+    if index: digest.update(b",")
+    digest.update(_canonical_json(value).encode("utf-8"))
+def _stream_hash_finish(digest) -> None: digest.update(b"]")
 
 
 def _canonical_json(value: object) -> str:

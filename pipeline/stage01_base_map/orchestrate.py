@@ -13,7 +13,7 @@ from .foundations import FoundationPolicy, build_foundation_features
 from .allocation_inventory import AllocationInventory, AllocationMetricOps, AllocationPreparationContext, apply_inventory_exclusions, prepare_allocation_inventory
 from .height import HeightPolicy, RendererBuilding, finalize_heights
 from .labels import apply_bilingual_mapping, apply_label_override, load_approved_bilingual_mapping, load_approved_label_override, normalize_labels, route_canonical_label_layers
-from .layers import normalize_parks, normalize_roads, normalize_water
+from .layers import normalize_parks, normalize_roads, normalize_water, water_depth_metrics
 from .matching import MergedBuilding
 from .matching import GeometryOps
 from .strategies import BuildingStrategy
@@ -41,7 +41,7 @@ def build_subset(*, merged_buildings: Iterable[MergedBuilding], height_policy: H
         inventory = prepare_allocation_inventory(records=materialized, strategy=allocation_strategy, geometry_ops=allocation_geometry_ops, context=allocation_context)
     rendered: tuple[RendererBuilding, ...] = finalize_heights(materialized, policy=height_policy, height_overrides=height_overrides)
     final_rendered = rendered
-    buildings = [{"type": "Feature", "properties": {"stable_id": item.building.merged_id, "height": item.height, "heightSource": item.height_source, "heightRule": item.height_rule}, "geometry": item.building.geometry} for item in final_rendered]
+    buildings = [{"type": "Feature", "properties": {"stable_id": item.building.merged_id, "height": item.height, "heightSource": item.height_source, "heightRule": item.height_rule, **item.provenance}, "geometry": item.building.geometry} for item in final_rendered]
     provenance: dict = {"height_policy": height_policy.policy_id, "bilingual_mapping": None, "label_override": None, "building_exclusion": None}
     if building_exclusion is not None:
         excluded, report = load_creator_exclusion(building_exclusion)
@@ -62,4 +62,6 @@ def build_subset(*, merged_buildings: Iterable[MergedBuilding], height_policy: H
         override, report = load_approved_label_override(label_override)
         labels, metrics = apply_label_override(labels, override)
         provenance["label_override"] = {**report, **metrics}
-    return Stage1SubsetResult(tuple(buildings), normalize_roads(road_features), normalize_water(water_features), normalize_parks(park_features), route_canonical_label_layers(labels), build_foundation_features(final_rendered, policy=foundation_policy), inventory, provenance)
+    water = normalize_water(water_features)
+    provenance["water_depth"] = water_depth_metrics(water)
+    return Stage1SubsetResult(tuple(buildings), normalize_roads(road_features), water, normalize_parks(park_features), route_canonical_label_layers(labels), build_foundation_features(final_rendered, policy=foundation_policy), inventory, provenance)

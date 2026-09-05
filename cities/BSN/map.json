@@ -1,0 +1,29 @@
+{
+  "schema_version": "stage01-map-config/v1",
+  "city_code": "BSN",
+  "pmtiles": {"status":"CERTIFIED_LOCAL","sha256":"92e3d089a4605db792533a8c42f8d02be898792390ee9255e4d7b58eab52ef3d","maxzoom":15},
+  "layers": {"required":["buildings","water","landuse"],"required_labels":["city_labels","suburb_labels","neighborhood_labels"],"optional":["railway","ocean_foundations"]},
+  "labels": {"fields":["name"],"policy":"REVIEW_REQUIRED","road_name_policy":"DEFERRED"},
+  "buildings": {"required_field":"height","filter_policy":"PUBLIC_PRIMARY_OSM_SUPPLEMENT"},
+  "water_parks": {"water_layer":"water","park_semantics":"landuse.kind=park"},
+  "foundations": {"base_flag":"hasFoundationTiles","depth_flag":"hasOceanDepth","foundation_pmtiles_sha256":"66e4f2d72d6772004971a2659a0e6c59eb79c31f1ff0a22ea10d50c26582be23","minzoom":8,"maxzoom":15},
+  "overrides": {"surface_station_exclusion":"FINALIZED_BY_FULL_BUILDING_QGIS_ACCEPTANCE"},
+  "stage1_certification": {"status":"CERTIFIED_LOCAL","receipt":"cities/BSN/stage01_certification.json"},
+  "production_build": {
+    "status":"REQUIRES_APPROVED_INPUTS",
+    "building_strategy":"PUBLIC_PRIMARY_OSM_SUPPLEMENT",
+    "building_sources":{
+      "osm":{"role":"OSM_PBF","receipt_id":"BSN_STAGE1_KOREA_OSM_PBF","source_crs":"EPSG:4326"},
+      "public_buildings":{"role":"PUBLIC_BUILDINGS","receipt_id":"BSN_STAGE1_MOLIT_MULTIPART","source_crs":"EPSG:5186","parser_options":{"archives":[{"receipt_id":"BSN_STAGE1_MOLIT_AL_D010_26","member":"AL_D010_26_20260809.shp"},{"receipt_id":"BSN_STAGE1_MOLIT_AL_D010_48","member":"AL_D010_48_20260809.shp"},{"receipt_id":"BSN_STAGE1_MOLIT_AL_D010_31","member":"AL_D010_31_20260809.shp"}]}}
+    },
+    "matching_policy":{"schema_version":"stage01-building-matching-policy/v1","policy_id":"BSN_CONSERVATIVE_PUBLIC_PRIMARY_V1","status":"USER_APPROVED","policy_type":"BUILDING_MATCHING","selection":"CANDIDATE_B_CONSERVATIVE","source_strategy":"PUBLIC_PRIMARY_OSM_SUPPLEMENT","iou_minimum":0.20,"minimum_coverage_minimum":0.60,"containment_coverage_minimum":0.30,"nearest_edge_distance_maximum_m":0.5,"geometry_precedence":"PUBLIC","evidence_audit":"audit/bsn_building_matching_sensitivity_20260831T200324+0900"},
+    "height_policy":{"schema_version":"stage01-height-policy/v2","policy_id":"BSN_HYBRID_CONSISTENCY_V1","status":"USER_APPROVED","policy_basis":"USER_APPROVED_POLICY","policy":"HYBRID_CONSISTENCY","a16_max_m":500.0,"min_height_per_floor_m":1.5,"max_height_per_floor_m":6.0,"floor_height_coefficient_m":4.0,"fixed_fallback_height_m":4.0,"source_precedence":["PUBLIC_A16","PUBLIC_A26_LEVELS","OSM_EXPLICIT_HEIGHT","OSM_LEVELS","FIXED_FALLBACK"],"evidence_audit":"audit/bsn_building_height_evidence_20260831T203339+0900"},
+    "foundation_policy":{"schema_version":"stage01-foundation-policy/v1","policy_id":"BSN_RENDERER_DERIVED_RATIO_CLAMP_V1","status":"USER_APPROVED","policy_basis":"USER_APPROVED_POLICY","policy":"RENDERER_DERIVED_RATIO_CLAMP","depth_ratio":0.25,"minimum_depth_m":1.0,"maximum_depth_m":30.0,"semantics":"RENDERER_VISUAL_METADATA","evidence":"audit/bsn_height_policy_dryrun_foundation_audit_20260831T204736+0900"},
+    "bathymetry":{"receipt_id":"BSN_STAGE1_KHOA_NATURAL_SCIENCE_DEPTH_150M","provider":"KHOA_NATURAL_SCIENCE_DEPTH","source_crs":"EPSG:4326","depth_unit":"m","vertical_reference":"UNVERIFIED","interpolation":"LINEAR_WITHIN_LOCAL_AUTHORITATIVE_SUPPORT","support_edge_m":300,"bands_m":[5,10,20,30,50,75,100,150,200],"path_template":"${SUBWAY_BUILDER_DATA}/sources/bathymetry/KHOA_NaturalScienceDepth_20260830/normalized/bathymetry.csv","marine_mask":{"receipt_id":"BSN_STAGE1_OSM_WATER_POLYGONS_WGS84","provider":"OSM_WATER_POLYGONS","mode":"PREPOLYGONIZED_MARINE_MASK","source_crs":"EPSG:4326","path_template":"${SUBWAY_BUILDER_DATA}/sources/marine_mask/OSM_WaterPolygons_WGS84_20260830/water-polygons-split-4326.zip","member":"water-polygons-split-4326/water_polygons.shp","sha256":"ff743717563eeb44fd4f646864590591f3aa9f340dcdf3843ea2bc955f97268a","chunk_size_degrees":0.08}},
+    "manual_overrides":{
+      "surface_station_buildings":{"status":"OPTIONAL_REVIEWED_INPUT","reference":null},
+      "label_overrides":{"status":"OPTIONAL_REVIEWED_INPUT","reference":null},
+      "building_attribute_overrides":{"status":"OPTIONAL_REVIEWED_INPUT","reference":null}
+    }
+  }
+}

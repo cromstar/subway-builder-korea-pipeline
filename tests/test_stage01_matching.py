@@ -1,7 +1,7 @@
 import unittest
 
 from pipeline.stage01_base_map.buildings import SourceReceipt, normalize_osm_buildings, normalize_public_buildings
-from pipeline.stage01_base_map.matching import TAE_RC2_LEGACY_POLICY, merge_building_sources, merge_public_primary_partitioned
+from pipeline.stage01_base_map.matching import TAE_RC2_LEGACY_POLICY, matching_policy_from_config, merge_building_sources, merge_public_primary_partitioned
 from pipeline.stage01_base_map.strategies import BuildingStrategy
 
 
@@ -80,6 +80,24 @@ def public(identifier, geometry, integrated=None, **fields):
 
 
 class Stage1MatchingTests(unittest.TestCase):
+    def test_typed_approved_policy_is_generic_matcher_input(self):
+        policy = matching_policy_from_config({
+            "schema_version": "stage01-building-matching-policy/v1", "policy_id": "CITY_CONSERVATIVE_V1",
+            "status": "USER_APPROVED", "policy_type": "BUILDING_MATCHING", "selection": "CONSERVATIVE",
+            "source_strategy": "PUBLIC_PRIMARY_OSM_SUPPLEMENT", "iou_minimum": .20,
+            "minimum_coverage_minimum": .60, "containment_coverage_minimum": .30,
+            "nearest_edge_distance_maximum_m": .5, "geometry_precedence": "PUBLIC", "evidence_audit": "audit/city"})
+        result = merge_building_sources(strategy="PUBLIC_PRIMARY_OSM_SUPPLEMENT", public_records=[public("p", box(0, 0, 10, 10), "P")], osm_records=[osm("o", box(0, 0, 10, 10))], geometry_ops=OPS, policy=policy)
+        self.assertEqual((policy.iou_minimum, policy.minimum_coverage_minimum, policy.containment_coverage_minimum, policy.nearest_edge_distance_maximum_m, result.metrics["policy_id"]), (.20, .60, .30, .5, "CITY_CONSERVATIVE_V1"))
+
+    def test_typed_policy_fails_closed_on_unapproved_or_invalid_strategy(self):
+        data = {"schema_version": "stage01-building-matching-policy/v1", "policy_id": "X", "status": "USER_APPROVED", "policy_type": "BUILDING_MATCHING", "selection": "X", "source_strategy": "PUBLIC_PRIMARY_OSM_SUPPLEMENT", "iou_minimum": .2, "minimum_coverage_minimum": .6, "containment_coverage_minimum": .3, "nearest_edge_distance_maximum_m": .5, "geometry_precedence": "PUBLIC", "evidence_audit": "audit/x"}
+        data["status"] = "PENDING"
+        with self.assertRaisesRegex(ValueError, "UNAPPROVED"):
+            matching_policy_from_config(data)
+        data["status"] = "USER_APPROVED"; data["source_strategy"] = "OSM_PRIMARY"
+        with self.assertRaisesRegex(ValueError, "MISMATCH"):
+            matching_policy_from_config(data)
     def merge(self, public_records, osm_records):
         return merge_building_sources(strategy=BuildingStrategy.PUBLIC_PRIMARY_OSM_SUPPLEMENT, public_records=public_records, osm_records=osm_records, geometry_ops=OPS, policy=TAE_RC2_LEGACY_POLICY)
 

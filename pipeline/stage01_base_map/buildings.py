@@ -13,6 +13,8 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping
 
+from .geospatial import repair_polygonal_geometry
+
 
 NORMALIZED_CRS = "EPSG:4326"
 OSM_ROLE = "OSM_PBF"
@@ -338,7 +340,16 @@ def _normalize_geometry(geometry: Any, source_crs: str, transform: CoordinateTra
         if not isinstance(repaired, Mapping) or not _is_polygonal_coordinates(repaired):
             raise ValueError("geometry repair did not return valid polygonal geometry")
         return dict(repaired), "REPAIRED_BY_APPROVED_ADAPTER"
-    return converted, "VALIDATED_NO_REPAIR"
+    # Ring closure alone is not OGC validity.  Reuse the deterministic
+    # buffer(0) policy already established by the generic marine/bathymetry
+    # geometry adapters so self-intersections cannot reach final Stage 1
+    # building/foundation/allocation streams unnoticed.
+    repaired = repair_polygonal_geometry(converted)
+    return repaired.geometry, (
+        "REPAIRED_BY_EXISTING_GENERIC_POLICY"
+        if repaired.repair_method != "NO_REPAIR_REQUIRED"
+        else "VALIDATED_NO_REPAIR"
+    )
 
 
 def _transform_coordinates(value: Any, source_crs: str, transform: CoordinateTransformer | None) -> Any:
