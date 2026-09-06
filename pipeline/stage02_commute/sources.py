@@ -9,6 +9,7 @@ import csv
 import hashlib
 import io
 import math
+import shutil
 import tempfile
 import zipfile
 from dataclasses import dataclass
@@ -150,6 +151,34 @@ class Stage2SourceRuntime:
     receipts: tuple[TypedSourceReceipt, ...]
     data_root: Path
     grid_bbox: tuple[float, float, float, float]
+    target_scope: Mapping[str, object] | None = None
+    reconciled_target_geometries: Mapping[str, object] | None = None
+
+
+def reconcile_grid_resolved_target_geometry(residents, employment, grids, geometries, target_zone_ids, *, bbox):
+    """Aggregate grids to an explicit, already-reconciled target geometry map."""
+    try:
+        from shapely.strtree import STRtree
+    except ImportError as error: raise Stage2SourceSchemaError("STAGE2_GEOSPATIAL_RUNTIME_REQUIRED") from error
+    targets=tuple(sorted(str(value) for value in target_zone_ids)); mapping=dict(geometries or {})
+    if set(mapping)!=set(targets): raise Stage2ReconciliationError("RECONCILED_TARGET_GEOMETRY_COVERAGE_MISMATCH")
+    rows=[]
+    for zone in targets:
+        geometry=mapping[zone]
+        if geometry is None or getattr(geometry,"is_empty",True) or not getattr(geometry,"is_valid",False): raise Stage2ReconciliationError("INVALID_RECONCILED_TARGET_GEOMETRY")
+        rows.append((zone,geometry))
+    if len({id(geometry) for _,geometry in rows}) != len(rows): raise Stage2ReconciliationError("DUPLICATE_RECONCILED_TARGET_GEOMETRY")
+    tree=STRtree(tuple(geometry for _,geometry in rows)); resident={x.grid_id:x for x in residents}; jobs={x.grid_id:x for x in employment}; output=[]
+    west,south,east,north=bbox
+    for grid in sorted(grids,key=lambda x:x.feature_id):
+        if grid.longitude is None or not (west<=grid.longitude<=east and south<=grid.latitude<=north): continue
+        hits=[int(x) for x in tree.query(grid.geometry) if rows[int(x)][1].covers(grid.geometry)]
+        if len(hits)>1: raise Stage2ReconciliationError("AMBIGUOUS_RECONCILED_TARGET_GEOMETRY")
+        if not hits: continue
+        zone=rows[hits[0]][0]; r=resident.get(grid.feature_id); j=jobs.get(grid.feature_id)
+        output.append(GridDemandRecord(grid.feature_id,zone,r.value if r else 0,j.value if j else 0,grid.longitude,grid.latitude,()))
+    zones=tuple(BoundaryRecord(zone,geometry,"EPSG:4326") for zone,geometry in rows)
+    return tuple(output),zones,{"resolved_target_zone_count":len(rows),"membership_rule":"RECONCILED_TARGET_GEOMETRY_COVERS_GRID_POINT"}
 
 
 def _expect_type(receipt: TypedSourceReceipt, *allowed: Stage2SourceType) -> None:
@@ -371,6 +400,72 @@ def _xlsx_parser_options(receipt: TypedSourceReceipt, required: set[str]) -> Map
     return options
 
 
+def _load_xlsx_workbook(receipt: TypedSourceReceipt, path: Path):
+    """Open a declared XLSX, including one exactly named ZIP member."""
+    try:
+        from openpyxl import load_workbook
+    except ImportError as error:
+        raise RuntimeError("STAGE2_XLSX_RUNTIME_REQUIRED") from error
+    if receipt.format in {"KTDB_PURPOSE_OD_XLSX", "KTDB_ZONE_CODEBOOK_XLSX"}:
+        return load_workbook(path, read_only=True, data_only=True), None
+    if receipt.format not in {"KTDB_PURPOSE_OD_XLSX_ZIP_MEMBER", "KTDB_ZONE_CODEBOOK_XLSX_ZIP_MEMBER"}:
+        raise Stage2SourceSchemaError("UNSUPPORTED_XLSX_SOURCE_FORMAT")
+    options = receipt.parser_options or {}; member = options.get("archive_member")
+    if not isinstance(member, str) or not member or member.startswith(("/", "\\")) or ".." in member.split("/"):
+        raise Stage2SourceSchemaError("INVALID_XLSX_ARCHIVE_MEMBER")
+    try:
+        with zipfile.ZipFile(path) as archive:
+            matches = [item for item in archive.infolist() if item.filename == member]
+            if len(matches) != 1: raise Stage2SourceSchemaError("MISSING_OR_DUPLICATE_XLSX_ARCHIVE_MEMBER")
+            stream = tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024, mode="w+b"); digest = hashlib.sha256()
+            with archive.open(matches[0]) as source:
+                while block := source.read(1024 * 1024): digest.update(block); stream.write(block)
+        expected = options.get("archive_member_sha256")
+        if expected is not None and (not isinstance(expected, str) or digest.hexdigest() != expected):
+            stream.close(); raise Stage2SourceSchemaError("XLSX_ARCHIVE_MEMBER_SHA256_MISMATCH")
+        stream.seek(0); return load_workbook(stream, read_only=True, data_only=True), stream
+    except zipfile.BadZipFile as error:
+        raise Stage2SourceSchemaError("INVALID_XLSX_ARCHIVE") from error
+
+
+def apply_explicit_zone_allowlist(codebook: Iterable[CodebookRecord], *, zone_ids: Iterable[str], municipality_by_zone: Mapping[str, str], expected_counts: Mapping[str, int]) -> tuple[tuple[CodebookRecord, ...], dict]:
+    """Apply a typed exact target scope without bbox or name inference."""
+    rows=tuple(sorted(codebook,key=lambda row:row.source_zone_code)); requested=tuple(str(value).strip() for value in zone_ids)
+    if not requested or any(not value for value in requested) or len(requested)!=len(set(requested)): raise Stage2ReconciliationError("INVALID_EXPLICIT_ZONE_ALLOWLIST")
+    mapping={row.source_zone_code:row for row in rows}; unknown=sorted(set(requested)-set(mapping))
+    if unknown: raise Stage2ReconciliationError(f"UNKNOWN_EXPLICIT_ZONE_ALLOWLIST_ID:{unknown[0]}")
+    if any(not mapping[value].is_internal for value in requested): raise Stage2ReconciliationError("EXTERNAL_ZONE_IN_EXPLICIT_ZONE_ALLOWLIST")
+    if set(requested)!=set(municipality_by_zone): raise Stage2ReconciliationError("EXPLICIT_ZONE_ALLOWLIST_MUNICIPALITY_RECEIPT_MISMATCH")
+    counts={name:sum(municipality_by_zone[zone]==name for zone in requested) for name in expected_counts}
+    if counts!=dict(expected_counts): raise Stage2ReconciliationError("EXPLICIT_ZONE_ALLOWLIST_COUNT_MISMATCH")
+    wanted=set(requested); output=[]
+    for row in rows:
+        scope="MAP_INTERNAL" if row.source_zone_code in wanted else ("OUT_OF_BBOX_SCOPE1" if row.is_internal else "EXTERNAL_AGGREGATE")
+        output.append(CodebookRecord(row.source_zone_code,row.canonical_zone_id,row.zone_name,row.is_internal,row.source_receipt_id,row.source_lineage,row.source_scope,scope,row.administrative_hierarchy))
+    return tuple(output), {"scope_mode":"EXPLICIT_ZONE_ALLOWLIST","target_zone_count":len(requested),"municipality_counts":dict(sorted(counts.items()))}
+
+
+def reconcile_codebook_centroids_to_geometry(codebook: Iterable[CodebookRecord], centroids: Iterable[ZoneCentroidRecord], geometries: Iterable[AllocationGeometryRecord]) -> tuple[dict[str, AllocationGeometryRecord], dict]:
+    """ID-keyed official centroids to authoritative polygons; no fuzzy names."""
+    try:
+        from shapely.geometry import Point
+        from shapely.strtree import STRtree
+    except ImportError as error: raise Stage2SourceSchemaError("STAGE2_GEOSPATIAL_RUNTIME_REQUIRED") from error
+    rows=tuple(codebook); centroid_rows=tuple(centroids); by_centroid={row.source_zone_code:row for row in centroid_rows}
+    if len(by_centroid)!=len(centroid_rows): raise Stage2ReconciliationError("DUPLICATE_KTDB_CENTROID_ZONE_ID")
+    shapes=tuple(geometries); tree=STRtree(tuple(row.geometry for row in shapes)); output={}
+    for row in rows:
+        centroid=by_centroid.get(row.source_zone_code)
+        if centroid is None: raise Stage2ReconciliationError(f"MISSING_KTDB_CENTROID_ZONE_ID:{row.source_zone_code}")
+        point=Point(centroid.longitude,centroid.latitude); matches=[]
+        for value in tree.query(point):
+            shape=shapes[int(value)] if isinstance(value,int) or hasattr(value,'__index__') else next(item for item in shapes if item.geometry is value)
+            if shape.geometry.covers(point): matches.append(shape)
+        if len(matches)!=1: raise Stage2ReconciliationError(f"AMBIGUOUS_OR_UNRESOLVED_CENTROID_GEOMETRY:{row.source_zone_code}")
+        output[row.source_zone_code]=matches[0]
+    return dict(sorted(output.items())), {"match_method":"SPATIAL_CONFIRMED","resolved":len(output),"ambiguous":0,"unresolved":0}
+
+
 def _xlsx_code(value: object, *, row_number: int, field: str) -> str:
     if value is None or isinstance(value, bool):
         raise Stage2SourceSchemaError(f"MISSING_OD_CODE:row={row_number}:{field}")
@@ -384,13 +479,9 @@ def _xlsx_code(value: object, *, row_number: int, field: str) -> str:
 
 def load_commute_od(receipt: TypedSourceReceipt, path: Path) -> tuple[NormalizedODRecord, ...]:
     _expect_type(receipt, Stage2SourceType.COMMUTE_OD)
-    if receipt.format == "KTDB_PURPOSE_OD_XLSX":
-        try:
-            from openpyxl import load_workbook
-        except ImportError as error:
-            raise RuntimeError("STAGE2_XLSX_RUNTIME_REQUIRED") from error
+    if receipt.format in {"KTDB_PURPOSE_OD_XLSX", "KTDB_PURPOSE_OD_XLSX_ZIP_MEMBER"}:
         options = _xlsx_parser_options(receipt, {"sheet", "origin_column", "destination_column", "flow_column"})
-        workbook = load_workbook(path, read_only=True, data_only=True)
+        workbook, backing = _load_xlsx_workbook(receipt, path)
         sheet = str(options["sheet"])
         if sheet not in workbook.sheetnames:
             raise Stage2SourceSchemaError("MISSING_OD_SHEET")
@@ -414,6 +505,8 @@ def load_commute_od(receipt: TypedSourceReceipt, path: Path) -> tuple[Normalized
             if not math.isfinite(flow) or flow < 0:
                 raise Stage2SourceSchemaError(f"INVALID_OD_FLOW:row={row_number}")
             output.append(NormalizedODRecord(origin, destination, flow, origin == destination, source_receipt_id=receipt.source_id, source_lineage=f"{receipt.source_id}:sheet:{sheet}:row:{row_number}"))
+        workbook.close()
+        if backing is not None: backing.close()
         return tuple(sorted(output, key=lambda item: (item.origin_source_code, item.destination_source_code, item.source_lineage)))
     if receipt.format not in {"KTDB_PURPOSE_OD_CSV", "OD_TABLE"}:
         raise Stage2SourceSchemaError("UNSUPPORTED_COMMUTE_OD_FORMAT")
@@ -436,12 +529,8 @@ def load_commute_od(receipt: TypedSourceReceipt, path: Path) -> tuple[Normalized
 
 def load_od_codebook(receipt: TypedSourceReceipt, path: Path) -> tuple[CodebookRecord, ...]:
     _expect_type(receipt, Stage2SourceType.COMMUTE_OD_CODEBOOK)
-    if receipt.format == "KTDB_ZONE_CODEBOOK_XLSX":
-        try:
-            from openpyxl import load_workbook
-        except ImportError as error:
-            raise RuntimeError("STAGE2_XLSX_RUNTIME_REQUIRED") from error
-        workbook = load_workbook(path, read_only=True, data_only=True)
+    if receipt.format in {"KTDB_ZONE_CODEBOOK_XLSX", "KTDB_ZONE_CODEBOOK_XLSX_ZIP_MEMBER"}:
+        workbook, backing = _load_xlsx_workbook(receipt, path)
         options = receipt.parser_options or {}
         sheet = str(options.get("sheet", "존체계"))
         if sheet not in workbook.sheetnames: raise Stage2SourceSchemaError("MISSING_CODEBOOK_SHEET")
@@ -474,6 +563,8 @@ def load_od_codebook(receipt: TypedSourceReceipt, path: Path) -> tuple[CodebookR
             output.append(CodebookRecord(code, canonical, name, scope in internal_values, receipt.source_id, f"{receipt.source_id}:row:{row_number}", str(scope), None, hierarchy))
         codes = [row.source_zone_code for row in output]
         if len(codes) != len(set(codes)): raise Stage2ReconciliationError("DUPLICATE_CODEBOOK_MAPPING")
+        workbook.close()
+        if backing is not None: backing.close()
         return tuple(sorted(output, key=lambda item: item.source_zone_code))
     if receipt.format == "KTDB_ZONE_CROSSWALK_CSV":
         with path.open("r", encoding="utf-8-sig", newline="") as stream:
@@ -893,6 +984,21 @@ def build_normalized_sources_from_runtime(runtime: Stage2SourceRuntime) -> Stage
         loader_options = {"bbox": tuple(float(value) for value in runtime.grid_bbox)} if kind is Stage2SourceType.SGIS_GRID_BOUNDARY else {}
         loaded[kind] = load_runtime_source(by_type[kind], data_root=runtime.data_root, **loader_options)
     codebook = loaded[Stage2SourceType.COMMUTE_OD_CODEBOOK]
+    # Scope selection is an explicit runtime input.  It is applied before any
+    # bbox-derived map classification or grid reconciliation, so a declared
+    # allowlist can never be expanded by the map extent.
+    target_scope = runtime.target_scope
+    if target_scope is not None:
+        if not isinstance(target_scope, Mapping) or target_scope.get("scope_mode") != "EXPLICIT_ZONE_ALLOWLIST":
+            raise Stage2SourceSchemaError("UNSUPPORTED_RUNTIME_TARGET_SCOPE")
+        ids = target_scope.get("zone_ids")
+        municipalities = target_scope.get("municipality_by_zone")
+        counts = target_scope.get("expected_municipality_counts")
+        if not isinstance(ids, (list, tuple)) or not isinstance(municipalities, Mapping) or not isinstance(counts, Mapping):
+            raise Stage2SourceSchemaError("MISSING_EXPLICIT_ZONE_ALLOWLIST")
+        codebook, scope_metrics = apply_explicit_zone_allowlist(codebook, zone_ids=ids, municipality_by_zone=municipalities, expected_counts=counts)
+    else:
+        scope_metrics = {}
     allocation_geometry = None
     if polygon_scope_mode or allocation_mode:
         allocation_geometry = load_runtime_source(by_type[Stage2SourceType.KTDB_ZONE_ALLOCATION_GEOMETRY], data_root=runtime.data_root, bbox=tuple(float(value) for value in runtime.grid_bbox))
@@ -900,9 +1006,18 @@ def build_normalized_sources_from_runtime(runtime: Stage2SourceRuntime) -> Stage
         codebook, scope_metrics = classify_codebook_map_scope(codebook, loaded[Stage2SourceType.KTDB_ZONE_CENTROID], bbox=tuple(float(value) for value in runtime.grid_bbox))
     elif polygon_scope_mode:
         codebook, scope_metrics = classify_codebook_map_scope_by_geometry(codebook, allocation_geometry, bbox=tuple(float(value) for value in runtime.grid_bbox))
-    else:
-        scope_metrics = {}
-    if allocation_mode:
+    elif target_scope is not None:
+        # The allowlist has already established map scope; bbox remains only a
+        # source-read window and must not replace the selected target set.
+        pass
+    if runtime.reconciled_target_geometries is not None:
+        target_ids = [row.source_zone_code for row in codebook if row.map_scope == "MAP_INTERNAL"]
+        grids, allocation_zones, sgis_metrics = reconcile_grid_resolved_target_geometry(
+            loaded[Stage2SourceType.SGIS_RESIDENT_GRID], loaded[Stage2SourceType.SGIS_EMPLOYMENT_GRID],
+            loaded[Stage2SourceType.SGIS_GRID_BOUNDARY], runtime.reconciled_target_geometries, target_ids,
+            bbox=tuple(float(value) for value in runtime.grid_bbox),
+        )
+    elif allocation_mode:
         grids, allocation_zones, sgis_metrics = reconcile_grid_ktdb_allocation(
             loaded[Stage2SourceType.SGIS_RESIDENT_GRID],
             loaded[Stage2SourceType.SGIS_EMPLOYMENT_GRID],

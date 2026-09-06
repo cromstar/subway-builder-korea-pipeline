@@ -148,6 +148,9 @@ class Stage2ProductionCompositionTests(unittest.TestCase):
         self.assertEqual(trace["companion"].manifest_path, Path(result.stage1_provenance["manifest"]))
         self.assertEqual(result.routed.routing_metrics["failure_count"], 0)
         self.assertEqual(result.routed.routing_metrics["success_count"], len(result.routed.routing_results))
+        self.assertIsNotNone(result.b3_integer_od_handoff)
+        self.assertTrue(result.b3_integer_od_handoff.path.is_file())
+        self.assertEqual(result.b3_integer_od_handoff.integer_od, result.balanced.integer_od)
 
     def test_multizone_same_cross_flow_conservation_and_standard_controlled_routing(self):
         result = self._run()

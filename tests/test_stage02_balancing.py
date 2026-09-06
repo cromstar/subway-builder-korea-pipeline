@@ -4,6 +4,14 @@ import unittest
 from pathlib import Path
 
 from pipeline.stage02_commute.balancing import Stage2PolicyError, balance_zone_demand, normalize_marginals
+from pipeline.stage02_commute.balancing import (
+    analyze_support_components,
+    analyze_transport_support_feasibility,
+    repair_minimal_component_bridge,
+    repair_minimal_hall_support,
+    STRUCTURAL_SUPPORT_PSEUDOCOUNT,
+)
+from pipeline.stage02_commute.core import ipf_balance
 from pipeline.stage02_commute.sources import GridDemandRecord, NormalizedODRecord, Stage2NormalizedSources
 
 
@@ -36,6 +44,82 @@ def normalized(records=None):
 
 
 class Stage2BalancingTests(unittest.TestCase):
+
+    def test_connected_transport_support_can_still_be_hall_infeasible(self):
+        seed = {("A", "A"): 1.0, ("B", "A"): 1.0, ("B", "B"): 1.0}
+        rows, columns = {"A": 8, "B": 1}, {"A": 2, "B": 7}
+        self.assertEqual(len(analyze_support_components(seed, rows, columns, rows)), 1)
+        analysis = analyze_transport_support_feasibility(seed, rows, columns, rows)
+        self.assertFalse(analysis["FEASIBLE"])
+        self.assertEqual(analysis["MAXIMUM_FEASIBLE_FLOW"], 3)
+        self.assertEqual(analysis["DEFICIENCY"], 6)
+        certificate = analysis["CERTIFICATES"][0]
+        self.assertEqual(certificate["SIDE"], "ORIGIN")
+        self.assertEqual(certificate["ZONE_IDS"], ("A",))
+        self.assertEqual(certificate["REACHABLE_COUNTERPART_ZONE_IDS"], ("A",))
+
+    def test_minimal_hall_repair_uses_adjacent_zero_cell_and_preserves_inputs(self):
+        from shapely.geometry import box
+        seed = {("A", "A"): 1.0, ("B", "A"): 1.0, ("B", "B"): 1.0}
+        rows, columns = {"A": 8, "B": 1}, {"A": 2, "B": 7}
+        original_rows, original_columns, original_seed = dict(rows), dict(columns), dict(seed)
+        repaired, receipts, iterations, after = repair_minimal_hall_support(
+            seed, rows, columns, {"A": box(0, 0, 1, 1), "B": box(1, 0, 2, 1)}, rows
+        )
+        self.assertTrue(after["FEASIBLE"])
+        self.assertEqual(len(receipts), 1)
+        self.assertEqual(repaired[("A", "B")], 1e-12)
+        self.assertEqual(receipts[0]["GEOMETRIC_RELATION"], "TOUCHES")
+        self.assertEqual(receipts[0]["POLICY"], "MINIMAL_HALL_SUPPORT_REPAIR")
+        self.assertEqual(receipts[0]["SYNTHETIC_SUPPORT"], "YES")
+        self.assertEqual(receipts[0]["OBSERVED_KTDB_FLOW"], "NO")
+        self.assertEqual(iterations[0]["REMAINING_DEFICIENCY"], 0)
+        self.assertEqual(rows, original_rows); self.assertEqual(columns, original_columns)
+        self.assertTrue(all(repaired[key] == value for key, value in original_seed.items()))
+
+    def test_hall_repair_centroid_fallback_and_zone_id_tie_break_are_deterministic(self):
+        from shapely.geometry import box
+        seed = {("A", "A"): 1.0, ("B", "A"): 1.0, ("B", "B"): 1.0, ("C", "C"): 1.0}
+        rows = {"A": 8, "B": 1, "C": 1}; columns = {"A": 2, "B": 4, "C": 4}
+        geometry = {"A": box(0, 0, 1, 1), "B": box(3, 0, 4, 1), "C": box(-3, 0, -2, 1)}
+        _, first, _, after = repair_minimal_hall_support(seed, rows, columns, geometry, rows)
+        _, second, _, _ = repair_minimal_hall_support(seed, rows, columns, geometry, reversed(tuple(rows)))
+        self.assertTrue(after["FEASIBLE"])
+        self.assertEqual(first, second)
+        self.assertEqual((first[0]["FROM_ZONE_ID"], first[0]["TO_ZONE_ID"]), ("A", "B"))
+        self.assertEqual(first[0]["GEOMETRIC_RELATION"], "NEAREST_CENTROID")
+
+    def test_hall_repair_opens_one_edge_at_a_time_and_stops_at_feasibility(self):
+        from shapely.geometry import box
+        seed = {("A", "A"): 1.0, ("B", "B"): 1.0, ("C", "A"): 1.0, ("C", "B"): 1.0, ("C", "C"): 1.0}
+        rows = {"A": 4, "B": 4, "C": 1}; columns = {"A": 1, "B": 1, "C": 7}
+        geometry = {"A": box(0, 0, 1, 1), "B": box(2, 0, 3, 1), "C": box(4, 0, 5, 1)}
+        repaired, receipts, iterations, after = repair_minimal_hall_support(seed, rows, columns, geometry, rows)
+        self.assertTrue(after["FEASIBLE"])
+        self.assertEqual(len(receipts), len(iterations))
+        self.assertEqual([row["EDGE_SEQUENCE_NUMBER"] for row in receipts], list(range(1, len(receipts) + 1)))
+        self.assertTrue(all(seed.get((row["FROM_ZONE_ID"], row["TO_ZONE_ID"]), 0) == 0 for row in receipts))
+        self.assertTrue(all(repaired[key] == value for key, value in seed.items()))
+
+    def test_repaired_hall_support_allows_ipf_without_changing_marginals(self):
+        from shapely.geometry import box
+        seed = {("A", "A"): 1.0, ("B", "A"): 1.0, ("B", "B"): 1.0}
+        rows, columns = {"A": 8, "B": 1}, {"A": 2, "B": 7}
+        repaired, receipts, _, _ = repair_minimal_hall_support(
+            seed, rows, columns, {"A": box(0, 0, 1, 1), "B": box(1, 0, 2, 1)}, rows
+        )
+        balanced, metrics = ipf_balance(repaired, rows, columns, iterations=1000, tolerance=1e-7, return_metrics=True)
+        self.assertTrue(metrics["converged"])
+        self.assertAlmostEqual(sum(balanced.values()), 9)
+        self.assertGreater(balanced[(receipts[0]["FROM_ZONE_ID"], receipts[0]["TO_ZONE_ID"])], 0)
+
+    def test_minimal_component_bridge_is_deterministic_and_preserves_seed(self):
+        from shapely.geometry import box
+        seed={('A','A'):3.0,('B','B'):2.0}; rows={'A':4,'B':1}; jobs={'A':3,'B':2}; geometry={'A':box(0,0,1,1),'B':box(1,0,2,1)}
+        before=analyze_support_components(seed,rows,jobs,('A','B'))
+        repaired,receipt,_,after=repair_minimal_component_bridge(seed,rows,jobs,geometry,('A','B'))
+        self.assertEqual(len(before),2); self.assertEqual(len(after),1); self.assertEqual(seed[('A','A')],repaired[('A','A')])
+        self.assertEqual(receipt[0]['PSEUDOCOUNT_VALUE'],STRUCTURAL_SUPPORT_PSEUDOCOUNT)
     def test_profile_policy_balances_exact_integer_marginals_and_preserves_same_zone(self):
         fixture_profile = profile(); fixture_profile["production"]["protected_pair_policy"] = {"type": "EXPLICIT_PAIRS_ONLY", "approval_status": "APPROVED"}
         result = balance_zone_demand(normalized(), fixture_profile, protected_pairs=(("ACTIVE", "JOB"),))

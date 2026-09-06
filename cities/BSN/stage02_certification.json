@@ -1,0 +1,19 @@
+{
+  "schema_version": "stage02-certification/v1",
+  "city": "BSN",
+  "stage": 2,
+  "status": "CERTIFIED",
+  "lock_state": "LOCKED_LOCAL",
+  "candidate_path": "audit/bsn_stage2_node_od_routing_resume_20260906T181000+0900",
+  "artifacts": {
+    "demand_data": {"path": "audit/bsn_stage2_node_od_routing_resume_20260906T181000+0900/demand_data.json.gz", "sha256": "1279cda4472a3bd9943f84f1bb701706af4a0780588563fe6d2f207f9a2e9e32"},
+    "manifest": {"path": "audit/bsn_stage2_node_od_routing_resume_20260906T181000+0900/stage2_manifest.json", "sha256": "7c2c54ab8195bf0d013ef9ebb959b0fa0d20ae1104b6e740909b2a3124092b16"},
+    "b3_integer_od_handoff": {"path": "audit/bsn_stage2_b3_current_recompute_20260906T180714+0900/b3_integer_od.json", "sha256": "d6c90ee8a2a63151f3c0d024413d6fa92bef164c66cecb8b1b5fdc0583fca83f"},
+    "b4_nodes": {"path": "audit/bsn_stage2_b2_b5_production_20260906T092000+0900/b4_nodes.json", "sha256": "46c8e43c72244a0a88df00f7d257067b0999f32e7feb95fb88b9efc83a7cdf78"}
+  },
+  "stage1_boundary": {"git_commit": "f32ee873b491ec4990e0a133b63ab8ee04c9578a", "manifest_sha256": "08d8a448539ca6fa415d8425340a072b08379de4ab9ccb7219842ea5f5fd1ec7"},
+  "counts": {"target_zones": 364, "points": 18000, "node_od_pairs": 1004692, "base_demand_total": 3016176, "origin_total": 3016176, "destination_total": 3016176, "routing_success_count": 1004692, "routing_failure_count": 0, "unrouted_flow_total": 0},
+  "structural_support": {"component_edge_count": 1, "hall_edge_count": 9, "unexpected_edge_count": 0, "synthetic_support_provenance": "PASS"},
+  "rollback_boundary": {"type": "IMMUTABLE_MANIFEST_SHA256", "candidate_path": "audit/bsn_stage2_node_od_routing_resume_20260906T181000+0900", "manifest_sha256": "7c2c54ab8195bf0d013ef9ebb959b0fa0d20ae1104b6e740909b2a3124092b16"},
+  "audit_path": "audit/bsn_stage2_certification_20260906T185821+0900"
+}

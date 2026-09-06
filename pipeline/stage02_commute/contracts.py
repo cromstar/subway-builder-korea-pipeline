@@ -133,6 +133,18 @@ def validate_profile_contract(profile: Mapping) -> dict:
     if not isinstance(external, dict) or not isinstance(external.get("policy_type"), str) or not isinstance(external.get("represent_external_gateway"), bool) or not isinstance(external.get("redistribute_external_flow"), bool): errors.append("invalid external-flow policy")
     normalization = production.get("normalization_policy", {})
     if not isinstance(normalization, dict) or normalization.get("policy_type") not in {"FIXED_TARGETS", "NORMALIZE_TO_JOB_TOTAL", "EMPLOYMENT_TOTAL_AS_COMMON_TARGET", "PRESERVE_SOURCE_TOTALS"}: errors.append("invalid normalization policy")
+    component_policy = production.get("structural_zero_policy")
+    hall_policy = production.get("hall_support_policy")
+    if component_policy is not None:
+        if not isinstance(component_policy, Mapping) or component_policy.get("policy_type") != "MINIMAL_COMPONENT_BRIDGE" or not isinstance(component_policy.get("pseudocount"), (int, float)) or component_policy["pseudocount"] <= 0 or not isinstance(component_policy.get("repair_receipt"), Mapping):
+            errors.append("invalid component structural-support policy")
+    if hall_policy is not None:
+        if component_policy is None:
+            errors.append("Hall support policy requires preceding component policy")
+        if not isinstance(hall_policy, Mapping) or hall_policy.get("policy_type") != "MINIMAL_HALL_SUPPORT_REPAIR" or not isinstance(hall_policy.get("pseudocount"), (int, float)) or hall_policy["pseudocount"] <= 0 or not isinstance(hall_policy.get("repair_receipt"), Mapping) or not isinstance(hall_policy.get("feasibility_receipt"), Mapping) or not isinstance(hall_policy.get("ipf_audit_receipt"), Mapping):
+            errors.append("invalid Hall structural-support policy")
+        elif component_policy is not None and component_policy.get("pseudocount") != hall_policy.get("pseudocount"):
+            errors.append("structural-support pseudocount must agree across phases")
     if not isinstance(production.get("point_budget"), int) or production["point_budget"] <= 0: errors.append("positive point_budget required")
     allocation = production.get("allocation_policy")
     if profile.get("city_code") == "TEMPLATE":
