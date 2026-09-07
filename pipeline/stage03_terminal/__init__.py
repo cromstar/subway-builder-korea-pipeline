@@ -1,1 +1,1 @@
-"""Stage 3 terminal demand: airport-only implementation."""
+"""Generic additive Stage 3 transport-hub demand and local certification."""

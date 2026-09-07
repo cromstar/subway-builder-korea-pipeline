@@ -1,0 +1,74 @@
+{
+  "schema_version": "stage03-transport-hub-profile/v1",
+  "city_code": "BSN",
+  "demand_unit": "DAILY_ONE_WAY_PASSENGER_TRIP_EQUIVALENTS",
+  "facility_selection_policy": "ALL_INTERREGIONAL_PASSENGER_TERMINALS_PLUS_HUMAN_REVIEW",
+  "catchment_policy": "FULL_MAP_ATTRIBUTION",
+  "human_review": {
+    "status": "APPROVED",
+    "reference": "audit/bsn_stage3_transport_hub_anchor_review_revision_20260907T205252+0900"
+  },
+  "integerization": "LARGEST_REMAINDER_STABLE_FACILITY_ID_TIEBREAK",
+  "group_size": {"recommended_max": 200, "hard_max": 400},
+  "source_audit_reference": "audit/bsn_stage3_transport_hub_inventory_adjudication_20260907T195931+0900",
+  "review_approval_reference": "audit/bsn_stage3_transport_hub_production_20260907T212243+0900/human_review_approval.json",
+  "facilities": [
+    {
+      "facility_id": "BSN_AIR_GIMHAE", "facility_name": "김해국제공항", "facility_type": "AIRPORT", "longitude": "128.9469058594293", "latitude": "35.1718683",
+      "anchor_source": "Approved combined domestic/international passenger-terminal footprint representative point",
+      "throughput_provenance": "KAC_2024_ALL_DOMESTIC_INTERNATIONAL_ARRIVALS_DEPARTURES", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"KAC_GIMHAE_2024_ALL","source_file":null,"sha256":"446752f000ae91aa748de136fc59a381907693241b6a05cbb3a0b56eb1e039b1","source_period":"2024 annual","source_metric":"ARRIVALS_PLUS_DEPARTURES","source_directionality":"BIDIRECTIONAL","raw_activity":15752458,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"15752458 / 366 / 2; domestic+international; arrivals+departures"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_BUSAN", "facility_name": "부산역", "facility_type": "INTERCITY_RAIL", "longitude": "129.04266139987493", "latitude": "35.11580085",
+      "anchor_source": "Approved verified station-building footprint representative point", "throughput_provenance": "KORAIL_PLUS_SR_SRT_OPERATOR_EXCLUSIVE_2024", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":23270705,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL + non-overlapping SR/SRT final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_GUPO", "facility_name": "구포역", "facility_type": "INTERCITY_RAIL", "longitude": "128.9973133", "latitude": "35.2053491",
+      "anchor_source": "USER_APPROVED_MANUAL_CORRECTION", "throughput_provenance": "KORAIL_2024", "anchor_provenance": "USER_APPROVED_MANUAL_CORRECTION",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":2630268,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_ULSAN", "facility_name": "울산역", "facility_type": "INTERCITY_RAIL", "longitude": "129.13790669923554", "latitude": "35.5501523",
+      "anchor_source": "Approved verified station-building footprint representative point", "throughput_provenance": "KORAIL_PLUS_SR_SRT_OPERATOR_EXCLUSIVE_2024", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":6522445,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL + non-overlapping SR/SRT final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_TAEHWAGANG", "facility_name": "태화강역", "facility_type": "INTERCITY_RAIL", "longitude": "129.35342003877037", "latitude": "35.5389356",
+      "anchor_source": "Approved verified station-building footprint representative point", "throughput_provenance": "KORAIL_2024", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":813133,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_MIRYANG", "facility_name": "밀양역", "facility_type": "INTERCITY_RAIL", "longitude": "128.7713247972285", "latitude": "35.474533050000005",
+      "anchor_source": "Approved verified station-building footprint representative point", "throughput_provenance": "KORAIL_PLUS_SR_SRT_OPERATOR_EXCLUSIVE_2024", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":2162166,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL + non-overlapping SR/SRT final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_CHANGWON", "facility_name": "창원역", "facility_type": "INTERCITY_RAIL", "longitude": "128.60647770153798", "latitude": "35.25751415",
+      "anchor_source": "Approved verified station-building footprint representative point", "throughput_provenance": "KORAIL_PLUS_SR_SRT_OPERATOR_EXCLUSIVE_2024", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BSN_RAIL_FINAL_OPERATOR_MERGE_2024","source_file":null,"sha256":null,"source_period":"2024 annual","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":664024,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"KORAIL + non-overlapping SR/SRT final receipt; divide by 366 then 2"}]
+    },
+    {
+      "facility_id": "BSN_PORT_BUSAN_INTERNATIONAL", "facility_name": "부산항국제여객터미널", "facility_type": "INTERREGIONAL_PASSENGER_PORT", "longitude": "129.04920855054493", "latitude": "35.1177052",
+      "anchor_source": "Approved verified international passenger-terminal building footprint representative point", "throughput_provenance": "BPA_2024_TERMINAL_ARRIVALS_DEPARTURES", "anchor_provenance": "APPROVED_REVISED_ANCHOR_REVIEW",
+      "receipts": [{"source_id":"BPA_BUSAN_INTERNATIONAL_PASSENGER_TERMINAL_2024","source_file":null,"sha256":"0f2102a2b74fffc4ce23836e0fc4586f59cdd28e2de42bee441b6fba74e9fc4d","source_period":"2024 annual","source_metric":"ARRIVALS_PLUS_DEPARTURES","source_directionality":"BIDIRECTIONAL","raw_activity":849433,"period_days":366,"divide_by_2":true,"source_year":2024,"normalization_provenance":"849433 / 366 / 2"}]
+    },
+    {
+      "facility_id": "BSN_RAIL_MASAN", "facility_name": "마산역", "facility_type": "INTERCITY_RAIL", "longitude": "128.576843", "latitude": "35.236100",
+      "anchor_source": "USER_APPROVED_MANUAL_ADDITION", "throughput_provenance": "USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS", "anchor_provenance": "USER_APPROVED_MANUAL_ADDITION",
+      "receipts": [{"source_id":"USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS","source_file":null,"sha256":null,"source_period":"2024 daily","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":3628,"period_days":1,"divide_by_2":true,"source_year":2024,"normalization_provenance":"user daily total 3628 / 2 exactly once","halving_divisor":2}]
+    },
+    {
+      "facility_id": "BSN_RAIL_CHANGWON_JUNGANG", "facility_name": "창원중앙역", "facility_type": "INTERCITY_RAIL", "longitude": "128.7014002", "latitude": "35.2421541",
+      "anchor_source": "USER_APPROVED_MANUAL_ADDITION", "throughput_provenance": "USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS", "anchor_provenance": "USER_APPROVED_MANUAL_ADDITION",
+      "receipts": [{"source_id":"USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS","source_file":null,"sha256":null,"source_period":"2024 daily","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":7402,"period_days":1,"divide_by_2":true,"source_year":2024,"normalization_provenance":"user daily total 7402 / 2 exactly once","halving_divisor":2}]
+    },
+    {
+      "facility_id": "BSN_RAIL_BUJEON", "facility_name": "부전역", "facility_type": "INTERCITY_RAIL", "longitude": "129.0604538", "latitude": "35.1639970",
+      "anchor_source": "USER_APPROVED_MANUAL_ADDITION", "throughput_provenance": "USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS", "anchor_provenance": "USER_APPROVED_MANUAL_ADDITION",
+      "receipts": [{"source_id":"USER_APPROVED_2024_TOTAL_DAILY_PASSENGERS","source_file":null,"sha256":null,"source_period":"2024 daily","source_metric":"BOARDINGS_PLUS_ALIGHTINGS","source_directionality":"BIDIRECTIONAL","raw_activity":2091,"period_days":1,"divide_by_2":true,"source_year":2024,"normalization_provenance":"user daily total 2091 / 2 exactly once","halving_divisor":2}]
+    }
+  ],
+  "deferred_facility_ids": ["BSN_RAIL_GIMHAE", "BSN_BUS_NOPO", "BSN_BUS_SASANG", "BSN_BUS_ULSAN", "BSN_BUS_CHANGWON_MASAN", "BSN_BUS_GIMHAE", "BSN_BUS_MIRYANG", "BSN_BUS_YANGSAN", "BSN_PORT_DOMESTIC"]
+}

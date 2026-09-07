@@ -1,0 +1,75 @@
+{
+  "artifacts": {
+    "demand_data": {
+      "path": "audit/bsn_stage3_transport_hub_routing_resume_20260907T214314+0900/candidate_stage3/data/demand_data.json.gz",
+      "sha256": "96661d960d07eb5de0955126e0dbeee6169cf8b6da4d914789524b76e8adc034",
+      "size_bytes": 21082040
+    },
+    "human_review": {
+      "path": "audit/bsn_stage3_transport_hub_production_20260907T212243+0900/human_review_approval.json",
+      "sha256": "e66c8ea7ded5a9519f4f9a72cb04c9b99fe1642a460044b0675b94218406dca7",
+      "size_bytes": 1013
+    },
+    "manifest": {
+      "path": "audit/bsn_stage3_certification_20260907T215440+0900/stage3_manifest.json",
+      "sha256": "397d76405580b5cb45611a781465864c81c04a19807060f457ee8e75af766f43",
+      "size_bytes": 1928
+    },
+    "source_candidate_manifest": {
+      "path": "audit/bsn_stage3_transport_hub_routing_resume_20260907T214314+0900/candidate_stage3/stage3_manifest.json",
+      "sha256": "413c2af4bef7a166b5d7fbd7756a26ece502aa38cbd3c29abe3c60aab6529d42",
+      "size_bytes": 949
+    },
+    "transport_hub_profile": {
+      "path": "cities/BSN/transport_hub.json",
+      "sha256": "2c85e1edbb71bb8d62684a929e940b4761b6d7f3f8704e70801b9741614d5585",
+      "size_bytes": 9599
+    }
+  },
+  "audit_path": "audit/bsn_stage3_certification_20260907T215440+0900",
+  "candidate_path": "audit/bsn_stage3_transport_hub_routing_resume_20260907T214314+0900/candidate_stage3",
+  "city": "BSN",
+  "counts": {
+    "base_total": 3016176,
+    "final_total": 3094683,
+    "logical_route_pairs": 171314,
+    "production_facilities": 11,
+    "resident_origins": 15574,
+    "routing_failure_count": 0,
+    "routing_pairs": 40721,
+    "routing_success_count": 40721,
+    "special_total": 78507
+  },
+  "lock_state": "LOCKED_LOCAL",
+  "provenance": {
+    "bus_exclusion_policy": "AUTHORITATIVE_FACILITY_LEVEL_PASSENGER_THROUGHPUT_REQUIRED",
+    "bus_production_included_count": 0,
+    "bus_proxy_estimation_used": false,
+    "domestic_included": true,
+    "facility_provenance_complete_count": 11,
+    "facility_provenance_missing_count": 0,
+    "gimhae_airport_combined_facility": true,
+    "international_included": true,
+    "user_approved_anchor_corrections": [
+      "BSN_RAIL_GUPO"
+    ],
+    "user_approved_daily_total_facilities": [
+      "BSN_RAIL_MASAN",
+      "BSN_RAIL_CHANGWON_JUNGANG",
+      "BSN_RAIL_BUJEON"
+    ]
+  },
+  "rollback_boundary": {
+    "candidate_path": "audit/bsn_stage3_transport_hub_routing_resume_20260907T214314+0900/candidate_stage3",
+    "manifest_sha256": "397d76405580b5cb45611a781465864c81c04a19807060f457ee8e75af766f43",
+    "type": "IMMUTABLE_MANIFEST_SHA256"
+  },
+  "schema_version": "stage03-certification/v1",
+  "stage": 3,
+  "stage2_boundary": {
+    "certificate_path": "cities/BSN/stage02_certification.json",
+    "git_commit": "fa922fdf8b30aa56f205afb92cc6ae2f15c0c52d",
+    "manifest_sha256": "7c2c54ab8195bf0d013ef9ebb959b0fa0d20ae1104b6e740909b2a3124092b16"
+  },
+  "status": "CERTIFIED"
+}
