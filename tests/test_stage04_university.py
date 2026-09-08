@@ -5,7 +5,7 @@ from pipeline.stage04_university.merge import merge_university,validate_payload
 from pipeline.stage04_university.enrollment import validate_enrollment_record
 from pipeline.stage04_university.university import convert_student_demand,distribute_origins,reconcile_enrollment,university_layer,validate_campus
 from pipeline.stage04_university.validate import validate_profile
-from pipeline.stage04_university.production import Campus,merge_university_layer,repair_university_display_contract,validate_stage4_payload
+from pipeline.stage04_university.production import Campus,merge_university_layer,repair_university_display_contract,validate_stage4_payload,_read_checkpoint,_write_checkpoint
 from pipeline.stage03_terminal.transport_hub import largest_remainder
 ROOT=Path(__file__).parents[1]
 def profile(city): return json.loads((ROOT/'cities'/city/'university.json').read_text())
@@ -59,6 +59,13 @@ class Stage04Tests(unittest.TestCase):
   merged=merge_university_layer(payload,campuses,rows,max_group_size=2)
   self.assertEqual(sum(p['size'] for p in merged['pops'] if p.get('stage')=='UNIVERSITY_SPECIAL_DEMAND'),4)
   self.assertEqual(merged['points'][1]['jobs']+merged['points'][2]['jobs'],4); self.assertEqual(payload,saved); validate_stage4_payload(merged,max_group_size=2)
+ def test_checkpoint_write_is_atomic_without_shared_fixed_temp_name(self):
+  import tempfile
+  with tempfile.TemporaryDirectory() as directory:
+   path=Path(directory)/'routing_checkpoint.json'
+   _write_checkpoint(path,{'B':{'key':'B'},'A':{'key':'A'}})
+   self.assertEqual(_read_checkpoint(path),{'A':{'key':'A'},'B':{'key':'B'}})
+   self.assertFalse((Path(directory)/'routing_checkpoint.tmp').exists())
  def test_display_repair_uses_established_uni_identity_without_route_change(self):
   payload={"points":[{"id":"N1","location":[126,36],"residents":1,"jobs":0,"popIds":["legacy"]},{"id":"STAGE4_UNIVERSITY_A","location":[127,37],"residents":0,"jobs":1,"popIds":["legacy"]}],"pops":[{"id":"legacy","size":1,"residenceId":"N1","jobId":"STAGE4_UNIVERSITY_A","drivingDistance":2,"drivingSeconds":1,"stage":"UNIVERSITY_SPECIAL_DEMAND","campusId":"A"}]}
   repaired=repair_university_display_contract(payload)

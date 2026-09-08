@@ -1,0 +1,71 @@
+{
+  "artifacts": {
+    "candidate_manifest": {
+      "path": "audit/bsn_stage4_university_production_20260908T205520+0900/candidate_stage4/stage4_manifest.json",
+      "sha256": "3f96ea031e62208572c963111f466da4c900ac8bde066308a49a05baade41c3c",
+      "size_bytes": 1832
+    },
+    "certification_manifest": {
+      "path": "audit/bsn_stage4_certification_20260908T210739+0900/stage4_manifest.json",
+      "sha256": "66e0f7f0a84e3078c897d4d9f870766719e6fb4902c74ecaf258d2d714338e6c",
+      "size_bytes": 1442
+    },
+    "demand_data": {
+      "path": "audit/bsn_stage4_university_production_20260908T205520+0900/candidate_stage4/data/demand_data.json.gz",
+      "sha256": "ee3fc29c8e2e64d41e24f41baae3737662139be7e06e34b39c0d980f146d5eb0",
+      "size_bytes": 23906670
+    },
+    "human_review": {
+      "path": "audit/bsn_stage4_university_human_review_final_20260908T205433+0900/human_review_final.json",
+      "sha256": "f9514d77570dbffe7b1760f6bf109a850fa2de32b961d29dfcc7ee38ccdfb83c",
+      "size_bytes": 986
+    },
+    "inventory": {
+      "path": "audit/bsn_stage4_university_human_review_final_20260908T205433+0900/final_inventory.json",
+      "sha256": "4015c244c4ee58d4e79cfae9bd20f57e04a50e9a6ec507328410c0f6bfc95268",
+      "size_bytes": 99378
+    },
+    "university_profile": {
+      "path": "cities/BSN/university.json",
+      "sha256": "c32018cde009d3bdf14e3ed4171c1df36c806ecd8f06c40399db642bf3505fe3",
+      "size_bytes": 34122
+    }
+  },
+  "audit_path": "audit/bsn_stage4_certification_20260908T210739+0900",
+  "candidate_path": "audit/bsn_stage4_university_production_20260908T205520+0900/candidate_stage4",
+  "city": "BSN",
+  "counts": {
+    "active_students": 229619,
+    "base_total": 3094683,
+    "excluded_universities": 23,
+    "final_total": 3278378,
+    "production_universities": 40,
+    "routing_failure_count": 0,
+    "routing_pairs": 136403,
+    "routing_success_count": 136403,
+    "special_total": 183695,
+    "unresolved_universities": 0
+  },
+  "lock_state": "LOCKED_LOCAL",
+  "provenance": {
+    "facility_provenance_complete_count": 40,
+    "facility_provenance_missing_count": 0,
+    "graduate_policy": "ACTIVE_GRADUATE_A_RECONCILED_ONCE",
+    "human_review_status": "APPROVED",
+    "multi_campus_fallback": "CONSOLIDATE_UNIVERSITY_TOTAL_TO_PRIMARY_TEACHING_CAMPUS",
+    "student_policy": "ACTIVE_ENROLLED_EXCLUDING_LEAVE_X_0.80"
+  },
+  "rollback_boundary": {
+    "candidate_path": "audit/bsn_stage4_university_production_20260908T205520+0900/candidate_stage4",
+    "manifest_sha256": "66e0f7f0a84e3078c897d4d9f870766719e6fb4902c74ecaf258d2d714338e6c",
+    "type": "IMMUTABLE_MANIFEST_SHA256"
+  },
+  "schema_version": "stage04-certification/v1",
+  "stage": 4,
+  "stage3_boundary": {
+    "certificate_path": "cities/BSN/stage03_certification.json",
+    "git_commit": "07a23a8225a19fdb324af48cda415c87c9fb4737",
+    "manifest_sha256": "397d76405580b5cb45611a781465864c81c04a19807060f457ee8e75af766f43"
+  },
+  "status": "CERTIFIED"
+}

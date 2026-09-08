@@ -96,9 +96,18 @@ def _read_checkpoint(path: Path) -> dict:
 
 
 def _write_checkpoint(path: Path, values: dict) -> None:
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps([values[k] for k in sorted(values)], ensure_ascii=False, sort_keys=True, separators=(",", ":")), encoding="utf-8")
-    os.replace(temporary, path)
+    # A shared fixed ``.tmp`` name permits two independently resumed local
+    # runs to remove each other's temporary file before ``os.replace``.  Keep
+    # atomic replacement, but make the staging name unique per write.
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.stem}-", suffix=".tmp", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump([values[k] for k in sorted(values)], handle, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
 
 
 def merge_university_layer(stage3: dict, campuses: dict[str, Campus], routed: list[dict], *, max_group_size: int = DEFAULT_GROUP_MAX) -> dict:
