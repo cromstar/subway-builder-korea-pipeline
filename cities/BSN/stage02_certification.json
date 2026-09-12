@@ -12,6 +12,15 @@
     "b4_nodes": {"path": "audit/bsn_stage2_b2_b5_production_20260906T092000+0900/b4_nodes.json", "sha256": "46c8e43c72244a0a88df00f7d257067b0999f32e7feb95fb88b9efc83a7cdf78"}
   },
   "stage1_boundary": {"git_commit": "f32ee873b491ec4990e0a133b63ab8ee04c9578a", "manifest_sha256": "08d8a448539ca6fa415d8425340a072b08379de4ab9ccb7219842ea5f5fd1ec7"},
+  "final_stage1_supersession": {
+    "certificate_path": "cities/BSN/stage01_certification.json",
+    "certificate_sha256": "f8f9f5d647ada67d7d59ca50c77b0551561686558579d2507310da8cd953490a",
+    "final_pmtiles_sha256": "6aa961738b35857d582c8f94bc4f29bf57bc1706a0411874e3d87b7f1bd425ef",
+    "depth_index_sha256": "d3911787d331a8763a636809ebe2e1df36c9f07adb0245b3ddaeb802a9ca51ba",
+    "demand_regenerated": false,
+    "demand_sha256_unchanged": true,
+    "lineage_note": "Stage 2 was generated from the retained certified Stage 1 building/allocation manifest. The final Stage 1 supersedes only approved map/cosmetic assets; no Stage 2 demand semantics or bytes changed."
+  },
   "counts": {"target_zones": 364, "points": 18000, "node_od_pairs": 1004692, "base_demand_total": 3016176, "origin_total": 3016176, "destination_total": 3016176, "routing_success_count": 1004692, "routing_failure_count": 0, "unrouted_flow_total": 0},
   "structural_support": {"component_edge_count": 1, "hall_edge_count": 9, "unexpected_edge_count": 0, "synthetic_support_provenance": "PASS"},
   "rollback_boundary": {"type": "IMMUTABLE_MANIFEST_SHA256", "candidate_path": "audit/bsn_stage2_node_od_routing_resume_20260906T181000+0900", "manifest_sha256": "7c2c54ab8195bf0d013ef9ebb959b0fa0d20ae1104b6e740909b2a3124092b16"},

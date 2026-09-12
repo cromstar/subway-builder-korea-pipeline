@@ -1,0 +1,34 @@
+{
+  "schema_version": "stage05-omission-certification/v1",
+  "city": "BSN",
+  "stage": 5,
+  "status": "OMITTED_EVIDENCE_INSUFFICIENT",
+  "lock_state": "LOCKED_LOCAL",
+  "policy": "TERTIARY_GENERAL_HOSPITAL_ONLY",
+  "reviewed_facility_count": 7,
+  "production_facility_count": 0,
+  "demand_addition": 0,
+  "final_stage4_demand": {
+    "path": "audit/bsn_stage4_university_production_20260908T205520+0900/candidate_stage4/data/demand_data.json.gz",
+    "sha256": "ee3fc29c8e2e64d41e24f41baae3737662139be7e06e34b39c0d980f146d5eb0",
+    "total_demand": 3278378
+  },
+  "evidence": {
+    "review_path": "audit/bsn_stage5_top_tier_hospital_review_20260908T213355+0900",
+    "validation_path": "audit/bsn_stage5_top_tier_hospital_review_20260908T213355+0900/validation.json",
+    "validation_sha256": "40abb3fd83138454a3804b5aaf950401f8128dc0802f38ef93a43f16d5574dae",
+    "inventory_path": "audit/bsn_stage5_top_tier_hospital_review_20260908T213355+0900/top_tier_hospitals.json",
+    "inventory_sha256": "2191bbc72370fff6fb7a20daf1da4629e135e3c91a20a4f4f7ad4a0c278daffc",
+    "scope_receipt_path": "audit/bsn_stage5_top_tier_hospital_review_20260908T213355+0900/scope_policy_receipt.json",
+    "scope_receipt_sha256": "2f7370665a88eff5ba17c603fdf11962f00f9bd06b3c781aaf8a1096032409e1",
+    "facility_specific_usable_demand_volume": "UNAVAILABLE",
+    "external_flow_evidence_granularity": "INSUFFICIENT_FOR_AUDITABLE_FACILITY_LEVEL_ALLOCATION"
+  },
+  "disposition": "OPTION_D_EVIDENCE_INSUFFICIENT_OMIT_STAGE5",
+  "interpretation": "Omission means no auditable Stage 5 addition was produced; it does not mean real hospital demand is zero.",
+  "predecessor_stage4_certificate": {
+    "path": "cities/BSN/stage04_certification.json",
+    "demand_regenerated": false,
+    "demand_sha256_unchanged": true
+  }
+}

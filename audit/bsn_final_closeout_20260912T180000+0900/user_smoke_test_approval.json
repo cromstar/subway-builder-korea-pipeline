@@ -1,0 +1,14 @@
+{
+  "city": "BSN",
+  "status": "FINAL_USER_SMOKE_TEST_ACCEPTED",
+  "approved_at": "2026-09-12T18:00:00+09:00",
+  "accepted_components": [
+    "WATER_SURFACE",
+    "BATHYMETRY",
+    "COASTLINE",
+    "INLAND_DEPTH",
+    "FOREST",
+    "BILINGUAL_ADMIN_LABELS"
+  ],
+  "scope": "FINAL_STAGE1_MAP_ASSETS_ONLY"
+}

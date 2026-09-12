@@ -1,0 +1,70 @@
+{
+  "schema_version": "bsn-final-manifest/v1",
+  "city": "BSN",
+  "status": "FINAL_STAGE1_TO_STAGE5_CLOSEOUT",
+  "stage0_scope": {
+    "city_config": "cities/BSN/city.json",
+    "map_config": "cities/BSN/map.json",
+    "sources": "cities/BSN/sources.json"
+  },
+  "stage1": {
+    "certificate_path": "cities/BSN/stage01_certification.json",
+    "certificate_sha256": "f8f9f5d647ada67d7d59ca50c77b0551561686558579d2507310da8cd953490a",
+    "pmtiles": {
+      "path": "work/BSN-stage1-bilingual-admin-labels_20260912T173000+0900/BSN.pmtiles",
+      "sha256": "6aa961738b35857d582c8f94bc4f29bf57bc1706a0411874e3d87b7f1bd425ef",
+      "size_bytes": 287856178
+    },
+    "foundation_pmtiles_sha256": "66e4f2d72d6772004971a2659a0e6c59eb79c31f1ff0a22ea10d50c26582be23",
+    "ocean_depth_index_sha256": "d3911787d331a8763a636809ebe2e1df36c9f07adb0245b3ddaeb802a9ca51ba",
+    "validation": "PASS",
+    "forest_renderer_compatibility_policy": "Source semantics remain forest/wood/scrub; renderer-facing landuse kind=park is a compatibility mapping required because current MapLoader renders landuse only when kind == park. This does not reclassify source semantics.",
+    "bilingual_administrative_label_policy": "Eligible classes are 시, 군, 구, 읍, 면, 동. Explicit name:en yields Korean newline English in name; missing name:en remains Korean only; no automatic transliteration. city_labels z8-z13; suburb city/county/district z9-z13; suburb eup/myeon z14-z15; neighborhood dong z14-z15; non-administrative labels unchanged.",
+    "water_bathymetry_policy": "Approved marine water, coastline, unified visual bathymetry, physical depth index, and Nakdong/Suyeong inland depth are immutable final Stage 1 assets."
+  },
+  "stage2": {
+    "certificate_path": "cities/BSN/stage02_certification.json",
+    "certificate_sha256": "3add9fa7ce1c22b7d7863f5f4e04458da791f8eec1ed343fb693cf15443347f1",
+    "b3_integer_od_sha256": "d6c90ee8a2a63151f3c0d024413d6fa92bef164c66cecb8b1b5fdc0583fca83f",
+    "demand_sha256": "1279cda4472a3bd9943f84f1bb701706af4a0780588563fe6d2f207f9a2e9e32",
+    "total_demand": 3016176,
+    "origin_total": 3016176,
+    "destination_total": 3016176,
+    "demand_regenerated": false
+  },
+  "stage3": {
+    "certificate_path": "cities/BSN/stage03_certification.json",
+    "certificate_sha256": "c59e84ecbce209c0daa4555c3672a87ddb381c71a238e41de3a0be7991fab4ab",
+    "demand_sha256": "96661d960d07eb5de0955126e0dbeee6169cf8b6da4d914789524b76e8adc034",
+    "special_demand": 78507,
+    "total_demand": 3094683,
+    "production_facilities": 11,
+    "bus_special_demand": "EXCLUDED_NO_AUDITABLE_FACILITY_THROUGHPUT",
+    "demand_regenerated": false
+  },
+  "stage4": {
+    "certificate_path": "cities/BSN/stage04_certification.json",
+    "certificate_sha256": "6b370c9305ac1ad59092a9ab644dc68378e4880b0722d8940de0b9ebeb6a9032",
+    "demand_sha256": "ee3fc29c8e2e64d41e24f41baae3737662139be7e06e34b39c0d980f146d5eb0",
+    "production_universities": 40,
+    "active_students": 229619,
+    "special_demand": 183695,
+    "total_demand": 3278378,
+    "demand_regenerated": false
+  },
+  "stage5": {
+    "certificate_path": "cities/BSN/stage05_certification.json",
+    "certificate_sha256": "3b289fde7373fc35941c0a9fb09e31912eea580c53d37deb8905a6caedbd84a8",
+    "status": "OMITTED_EVIDENCE_INSUFFICIENT",
+    "policy": "TERTIARY_GENERAL_HOSPITAL_ONLY",
+    "reviewed_facilities": 7,
+    "production_facilities": 0,
+    "demand_addition": 0,
+    "disposition": "OPTION_D_EVIDENCE_INSUFFICIENT_OMIT_STAGE5"
+  },
+  "final_demand_total": 3278378,
+  "environment": {
+    "game_runtime_files_modified": false,
+    "maploader_modified": false
+  }
+}

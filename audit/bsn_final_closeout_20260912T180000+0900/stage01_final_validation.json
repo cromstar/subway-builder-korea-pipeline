@@ -1,0 +1,34 @@
+{
+  "schema_version": "bsn-stage01-final-validation/v1",
+  "city": "BSN",
+  "status": "PASS",
+  "validated_at": "2026-09-12T18:00:00+09:00",
+  "final_pmtiles": {
+    "path": "work/BSN-stage1-bilingual-admin-labels_20260912T173000+0900/BSN.pmtiles",
+    "sha256": "6aa961738b35857d582c8f94bc4f29bf57bc1706a0411874e3d87b7f1bd425ef",
+    "size_bytes": 287856178,
+    "pmtiles_verify": "PASS",
+    "minzoom": 0,
+    "maxzoom": 15
+  },
+  "final_companions": {
+    "foundation_pmtiles_sha256": "66e4f2d72d6772004971a2659a0e6c59eb79c31f1ff0a22ea10d50c26582be23",
+    "ocean_depth_index_sha256": "d3911787d331a8763a636809ebe2e1df36c9f07adb0245b3ddaeb802a9ca51ba"
+  },
+  "encoded_tile_validation": {
+    "required_layers": ["buildings", "water", "landuse", "city_labels", "suburb_labels", "neighborhood_labels", "ocean_foundations"],
+    "forest_landcover": "PASS",
+    "bilingual_administrative_labels": "PASS",
+    "z8_z15_coverage": "PASS",
+    "parent_tile_completeness": "PASS",
+    "source": "Approved forest, bilingual-label, structural-decode, and user-smoke-test audits. PMTiles vector-layer metadata is intentionally minimal after tile-level packaging; validation is based on actual encoded MVT tiles rather than metadata inventory."
+  },
+  "immutable_component_validation": {
+    "buildings": "PASS",
+    "roads": "PASS",
+    "water": "PASS",
+    "ocean_foundations": "PASS",
+    "physical_depth_index": "PASS",
+    "demand_artifacts": "UNTOUCHED"
+  }
+}

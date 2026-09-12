@@ -1,7 +1,7 @@
 {
   "schema_version": "stage01-map-config/v1",
   "city_code": "BSN",
-  "pmtiles": {"status":"CERTIFIED_LOCAL","sha256":"92e3d089a4605db792533a8c42f8d02be898792390ee9255e4d7b58eab52ef3d","maxzoom":15},
+  "pmtiles": {"status":"CERTIFIED_LOCAL","sha256":"6aa961738b35857d582c8f94bc4f29bf57bc1706a0411874e3d87b7f1bd425ef","maxzoom":15},
   "layers": {"required":["buildings","water","landuse"],"required_labels":["city_labels","suburb_labels","neighborhood_labels"],"optional":["railway","ocean_foundations"]},
   "labels": {"fields":["name"],"policy":"REVIEW_REQUIRED","road_name_policy":"DEFERRED"},
   "buildings": {"required_field":"height","filter_policy":"PUBLIC_PRIMARY_OSM_SUPPLEMENT"},

@@ -6,9 +6,9 @@
       "size_bytes": 1891732284
     },
     "base_pmtiles": {
-      "path": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/candidate_finalized_manual/BSN.pmtiles",
-      "sha256": "92e3d089a4605db792533a8c42f8d02be898792390ee9255e4d7b58eab52ef3d",
-      "size_bytes": 213245785
+      "path": "work/BSN-stage1-bilingual-admin-labels_20260912T173000+0900/BSN.pmtiles",
+      "sha256": "6aa961738b35857d582c8f94bc4f29bf57bc1706a0411874e3d87b7f1bd425ef",
+      "size_bytes": 287856178
     },
     "buildings": {
       "path": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/candidate_finalized_manual/layers/buildings.geojson",
@@ -31,9 +31,9 @@
       "size_bytes": 8173
     }
   },
-  "audit_path": "audit/bsn_stage1_certification_20260905T235746+0900",
-  "candidate_path": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/candidate_finalized_manual",
-  "certified_at": "2026-09-05T23:57:46+09:00",
+  "audit_path": "audit/bsn_final_closeout_20260912T180000+0900",
+  "candidate_path": "work/BSN-stage1-bilingual-admin-labels_20260912T173000+0900",
+  "certified_at": "2026-09-12T18:00:00+09:00",
   "city": "BSN",
   "counts": {
     "allocation_records": 1266183,
@@ -42,13 +42,18 @@
   },
   "lock_state": "LOCKED_LOCAL",
   "provenance": {
+    "final_cosmetic_corrections": {
+      "bilingual_admin_label_policy": "ELIGIBLE_CITY_COUNTY_DISTRICT_EUP_MYEON_DONG; explicit name:en yields Korean newline English; missing English remains Korean only; no transliteration; city z8-z13, suburb city/county/district z9-z13, suburb eup/myeon z14-z15, neighborhood dong z14-z15; non-administrative labels unchanged",
+      "forest_renderer_compatibility_policy": "Source semantics remain forest/wood/scrub. Renderer-facing landuse kind=park is a compatibility mapping because the current MapLoader renders landuse polygons only where kind == park; it is not source semantic reclassification.",
+      "scope": "APPROVED_STAGE1_MAP_COSMETICS_ONLY; water, coastline, marine and inland bathymetry, physical depth, buildings, foundations, roads, and demand artifacts preserved"
+    },
     "manual_addition_receipt": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/manual_structure_addition_receipt.json",
     "manual_finalization_audit": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900",
     "manual_remove_receipt": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/final_building_removal_receipt.csv",
     "surface_station_manual_finalization": "COMPLETE_BY_FULL_BUILDING_QGIS_ACCEPTANCE"
   },
   "rollback_boundary": {
-    "candidate_path": "audit/bsn_stage1_manual_building_finalization_20260905T141100+0900/candidate_finalized_manual",
+    "candidate_path": "work/BSN-stage1-bilingual-admin-labels_20260912T173000+0900",
     "manifest_sha256": "08d8a448539ca6fa415d8425340a072b08379de4ab9ccb7219842ea5f5fd1ec7",
     "type": "IMMUTABLE_MANIFEST_SHA256"
   },
@@ -60,5 +65,15 @@
     "sha256": "d5fa8758e813db1a79a3e3e2176417f3c98799752cf2c33e94a9621b5219933d",
     "size_bytes": 1016,
     "status": "FINAL_QGIS_ACCEPTED"
+  },
+  "supersedes": {
+    "baseline_stage01_certification_sha256": "83f7a540bff43a14dc7746d2f634fa2123f592e878b4fca83b9fb20a49829418",
+    "baseline_stage01_manifest_sha256": "08d8a448539ca6fa415d8425340a072b08379de4ab9ccb7219842ea5f5fd1ec7",
+    "baseline_pmtiles_sha256": "92e3d089a4605db792533a8c42f8d02be898792390ee9255e4d7b58eab52ef3d",
+    "reason": "USER_SMOKE_TESTED_STAGE1_MAP_AND_COSMETIC_CORRECTIONS"
+  },
+  "final_user_smoke_test": {
+    "path": "audit/bsn_final_closeout_20260912T180000+0900/user_smoke_test_approval.json",
+    "status": "FINAL_USER_SMOKE_TEST_ACCEPTED"
   }
 }

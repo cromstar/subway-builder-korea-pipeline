@@ -71,5 +71,12 @@
     "git_commit": "fa922fdf8b30aa56f205afb92cc6ae2f15c0c52d",
     "manifest_sha256": "7c2c54ab8195bf0d013ef9ebb959b0fa0d20ae1104b6e740909b2a3124092b16"
   },
+  "final_stage2_chain": {
+    "certificate_path": "cities/BSN/stage02_certification.json",
+    "certificate_sha256": "3add9fa7ce1c22b7d7863f5f4e04458da791f8eec1ed343fb693cf15443347f1",
+    "demand_regenerated": false,
+    "demand_sha256_unchanged": true,
+    "lineage_note": "Stage 3 transport demand is retained byte-identically; this metadata links the final Stage 1 supersession through Stage 2 without altering demand."
+  },
   "status": "CERTIFIED"
 }
